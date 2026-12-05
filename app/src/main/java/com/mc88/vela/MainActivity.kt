@@ -12,9 +12,11 @@ import androidx.fragment.app.FragmentActivity
 import com.mc88.vela.data.SettingsManager
 import com.mc88.vela.ui.screens.HomeScreen
 import com.mc88.vela.ui.screens.SetupScreen
+import com.mc88.vela.ui.screens.SettingsScreen
 import com.mc88.vela.ui.theme.VelaTheme
 import com.mc88.vela.ui.theme.getThemeColors
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,6 +25,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val context = LocalContext.current
             val settingsManager = remember { SettingsManager(context) }
+            val scope = rememberCoroutineScope()
             
             var isSetupDone by remember { mutableStateOf<Boolean?>(null) }
             var currentTheme by remember { mutableStateOf("GRAPHITE") }
@@ -48,7 +51,7 @@ class MainActivity : FragmentActivity() {
                     when (isSetupDone) {
                         null -> {}
                         false -> SetupScreen(bg, accent) {
-                            LaunchedEffect(Unit) { settingsManager.setSetupDone(true) }
+                            scope.launch { settingsManager.setSetupDone(true) }
                         }
                         true -> {
                             if (showSettings) {
@@ -58,10 +61,10 @@ class MainActivity : FragmentActivity() {
                                     currentClock = currentClock,
                                     currentShape = currentShape,
                                     currentFontSize = currentFontSize,
-                                    onThemeChange = { theme -> settingsManager.setTheme(theme) },
-                                    onClockChange = { style -> settingsManager.setClockStyle(style) },
-                                    onShapeChange = { shape -> settingsManager.setIconShape(shape) },
-                                    onFontChange = { size -> settingsManager.setFontSize(size) },
+                                    onThemeChange = { theme -> scope.launch { settingsManager.setTheme(theme) } },
+                                    onClockChange = { style -> scope.launch { settingsManager.setClockStyle(style) } },
+                                    onShapeChange = { shape -> scope.launch { settingsManager.setIconShape(shape) } },
+                                    onFontChange = { size -> scope.launch { settingsManager.setFontSize(size) } },
                                     onBack = { showSettings = false }
                                 )
                             } else {

@@ -1,73 +1,49 @@
 package com.mc88.vela.ui.theme
 
-import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 
-enum class ThemeType {
-    GRAPHITE, PAPER, MIDNIGHT, EMBER, MIST, PLUM
-}
+val GraphiteBg = Color(0xFF0D0D0D)
+val GraphiteAccent = Color(0xFFE0E0E0)
+val PaperBg = Color(0xFFF5F5F5)
+val PaperAccent = Color(0xFF1A1A1A)
+val MidnightBg = Color(0xFF071224)
+val MidnightAccent = Color(0xFF64B5F6)
+val EmberBg = Color(0xFF1C0F0A)
+val EmberAccent = Color(0xFFFF7043)
+val MistBg = Color(0xFFE8ECEF)
+val MistAccent = Color(0xFF455A64)
+val PlumBg = Color(0xFF17091E)
+val PlumAccent = Color(0xFFBA68C8)
 
-fun getThemeColors(theme: ThemeType): Pair<Color, Color> {
+fun getThemeColors(theme: String): Pair<Color, Color> {
     return when (theme) {
-        ThemeType.GRAPHITE -> Pair(GraphiteBg, GraphiteAccent)
-        ThemeType.PAPER -> Pair(PaperBg, PaperAccent)
-        ThemeType.MIDNIGHT -> Pair(MidnightBg, MidnightAccent)
-        ThemeType.EMBER -> Pair(EmberBg, EmberAccent)
-        ThemeType.MIST -> Pair(MistBg, MistAccent)
-        ThemeType.PLUM -> Pair(PlumBg, PlumAccent)
+        "PAPER" -> Pair(PaperBg, PaperAccent)
+        "MIDNIGHT" -> Pair(MidnightBg, MidnightAccent)
+        "EMBER" -> Pair(EmberBg, EmberAccent)
+        "MIST" -> Pair(MistBg, MistAccent)
+        "PLUM" -> Pair(PlumBg, PlumAccent)
+        else -> Pair(GraphiteBg, GraphiteAccent)
     }
 }
 
 @Composable
 fun VelaTheme(
-    themeType: ThemeType = ThemeType.GRAPHITE,
+    themeName: String,
     content: @Composable () -> Unit
 ) {
-    val (bgColor, accentColor) = getThemeColors(themeType)
-    val isLight = themeType == ThemeType.PAPER || themeType == ThemeType.MIST
-
+    val (bg, accent) = getThemeColors(themeName)
+    val isLight = themeName == "PAPER" || themeName == "MIST"
+    
     val colorScheme = if (isLight) {
-        lightColorScheme(
-            background = bgColor,
-            onBackground = accentColor,
-            primary = accentColor,
-            onPrimary = bgColor,
-            surface = bgColor,
-            onSurface = accentColor
-        )
+        lightColorScheme(background = bg, onBackground = accent, primary = accent, surface = bg, onSurface = accent)
     } else {
-        darkColorScheme(
-            background = bgColor,
-            onBackground = accentColor,
-            primary = accentColor,
-            onPrimary = bgColor,
-            surface = bgColor,
-            onSurface = accentColor
-        )
+        darkColorScheme(background = bg, onBackground = accent, primary = accent, surface = bg, onSurface = accent)
     }
 
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = bgColor.toArgb()
-            window.navigationBarColor = bgColor.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = isLight
-        }
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = VelaTypography,
-        content = content
-    )
+    MaterialTheme(colorScheme = colorScheme, content = content)
 }

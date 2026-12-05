@@ -1,5 +1,6 @@
 package com.mc88.vela.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SetupScreen(bg: Color, accent: Color, onFinish: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { 4 })

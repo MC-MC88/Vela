@@ -20,6 +20,7 @@ object SettingsKeys {
     val FONT_SIZE = floatPreferencesKey("font_size")
     val ICON_SHAPE = intPreferencesKey("icon_shape")
     val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
+    val SHOW_DRAWER_BUTTON = booleanPreferencesKey("show_drawer_button")
 }
 
 class SettingsManager(private val context: Context) {
@@ -30,12 +31,14 @@ class SettingsManager(private val context: Context) {
     val fontSize: Flow<Float> = context.dataStore.data.map { it[SettingsKeys.FONT_SIZE] ?: 1f }
     val iconShape: Flow<Int> = context.dataStore.data.map { it[SettingsKeys.ICON_SHAPE] ?: 0 }
     val hiddenApps: Flow<Set<String>> = context.dataStore.data.map { it[SettingsKeys.HIDDEN_APPS] ?: emptySet() }
+    val showDrawerButton: Flow<Boolean> = context.dataStore.data.map { it[SettingsKeys.SHOW_DRAWER_BUTTON] ?: true }
 
     suspend fun setSetupDone(done: Boolean) = context.dataStore.edit { it[SettingsKeys.IS_SETUP_DONE] = done }
     suspend fun setTheme(theme: String) = context.dataStore.edit { it[SettingsKeys.THEME] = theme }
     suspend fun setClockStyle(style: Int) = context.dataStore.edit { it[SettingsKeys.CLOCK_STYLE] = style }
     suspend fun setFontSize(size: Float) = context.dataStore.edit { it[SettingsKeys.FONT_SIZE] = size }
     suspend fun setIconShape(shape: Int) = context.dataStore.edit { it[SettingsKeys.ICON_SHAPE] = shape }
+    suspend fun setShowDrawerButton(show: Boolean) = context.dataStore.edit { it[SettingsKeys.SHOW_DRAWER_BUTTON] = show }
     
     suspend fun toggleHiddenApp(packageName: String) {
         context.dataStore.edit { prefs ->

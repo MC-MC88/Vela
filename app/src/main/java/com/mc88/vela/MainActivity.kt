@@ -31,6 +31,7 @@ class MainActivity : FragmentActivity() {
             val currentShape by settingsManager.iconShape.collectAsState(initial = 0)
             val currentFontSize by settingsManager.fontSize.collectAsState(initial = 1f)
             val hiddenApps by settingsManager.hiddenApps.collectAsState(initial = emptySet())
+            val showDrawerButton by settingsManager.showDrawerButton.collectAsState(initial = true)
             
             var showSettings by remember { mutableStateOf(false) }
             val (bg, accent) = getThemeColors(currentTheme)
@@ -57,6 +58,7 @@ class MainActivity : FragmentActivity() {
                                     fontSize = currentFontSize,
                                     iconShape = currentShape,
                                     hiddenApps = hiddenApps,
+                                    showDrawerButton = showDrawerButton,
                                     onOpenSettings = { showSettings = true }
                                 )
                             }

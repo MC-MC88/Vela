@@ -7,7 +7,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -16,7 +15,7 @@ import java.util.*
 
 @Composable
 fun VelaClock(style: Int, color: Color, fontSizeScale: Float) {
-    var time by remember { mutableStateOf("") }
+    var time by remember { mutableStateOf("00:00") }
     var date by remember { mutableStateOf("") }
     
     LaunchedEffect(Unit) {
@@ -30,18 +29,23 @@ fun VelaClock(style: Int, color: Color, fontSizeScale: Float) {
 
     val baseSize = 84.sp * fontSizeScale
 
-    when (style) {
-        0 -> Column(modifier = Modifier.fillMaxWidth()) {
+    if (style == 0) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(date, color = color.copy(alpha = 0.6f), fontSize = 16.sp * fontSizeScale, fontWeight = FontWeight.Medium)
             Text(time, color = color, fontSize = baseSize, fontWeight = FontWeight.Thin, letterSpacing = (-2).sp)
         }
-        1 -> Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    } else if (style == 1) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val parts = time.split(":")
-            Text(parts[0], color = color, fontSize = baseSize, fontWeight = FontWeight.Light)
-            Text(parts[1], color = color, fontSize = baseSize, fontWeight = FontWeight.ExtraBold)
+            val hour = parts.getOrNull(0) ?: "00"
+            val minute = parts.getOrNull(1) ?: "00"
+            
+            Text(hour, color = color, fontSize = baseSize, fontWeight = FontWeight.Light)
+            Text(minute, color = color, fontSize = baseSize, fontWeight = FontWeight.ExtraBold)
             Text(date, color = color.copy(alpha = 0.6f), fontSize = 14.sp * fontSizeScale)
         }
-        2 -> Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+    } else {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(time, color = color, fontSize = baseSize, fontWeight = FontWeight.Black)
             Spacer(modifier = Modifier.width(8.dp))
             Text(date, color = color.copy(alpha = 0.6f), fontSize = 14.sp * fontSizeScale, modifier = Modifier.padding(bottom = 16.dp))

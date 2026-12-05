@@ -1,7 +1,13 @@
 package com.mc88.vela.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -9,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -16,30 +23,37 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mc88.vela.data.SettingsManager
 import com.mc88.vela.services.LockScreenService
-import com.mc88.vela.ui.components.*
-import com.mc88.vela.utils.MonochromeIcon
-import kotlinx.coroutines.delay
+import com.mc88.vela.ui.components.QuickToolsOverlay
+import com.mc88.vela.ui.components.VelaClock
+import com.mc88.vela.utils.*
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun HomeScreen(
-    onOpenSettings: () -> Unit,
-    themeAccent: Color
+    settingsManager: SettingsManager,
+    bg: Color,
+    accent: Color,
+    clockStyle: Int,
+    fontSize: Float,
+    iconShape: Int,
+    hiddenApps: Set<String>,
+    onOpenSettings: () -> Unit
 ) {
-    var showQuickTools by remember { mutableStateOf(false) }
-    var showAppDrawer by remember { mutableStateOf(false) }
-    var showHiddenApps by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val pm = context.packageManager
-
-    val apps = remember {
-        pm.getInstalledApplications(0).filter { pm.getLaunchIntentForPackage(it.packageName) != null }
-    }
+    val scope = rememberCoroutineScope()
+    val apps = remember(hiddenApps) { getInstalledApps(context, hiddenApps) }
+    
+    var showQuickTools by remember { mutableStateOf(false) }
+    var isAppDrawerOpen by remember { mutableStateOf(false) }
+    var showHiddenAppsUnlock by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(bg)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = {
@@ -56,42 +70,71 @@ fun HomeScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            ClockWidget(
-                accentColor = themeAccent,
-                onLongClick = { showHiddenApps = true }
-            )
+            Box(
+                modifier = Modifier.pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { showHiddenAppsUnlock = true })
+                }
+            ) {
+                VelaClock(style = clockStyle, color = accent, fontSizeScale = fontSize)
+            }
             
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.weight(1f)
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = Modifier.weight(1f).padding(top = 48.dp)
             ) {
-                items(apps.take(8)) { app ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        MonochromeIcon(
-                            context = context,
-                            packageName = app.packageName,
-                            color = themeAccent,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
+                items(apps.take(12)) { app ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { launchApp(context, app.packageName) }
+                    ) {
+                        MonochromeIcon(app, accent, getIconShape(iconShape))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = pm.getApplicationLabel(app).toString(),
-                            color = themeAccent,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Light
+                            text = app.label,
+                            color = accent,
+                            fontSize = 11.sp * fontSize,
+                            fontWeight = FontWeight.Normal,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
 
-        if (showQuickTools) {
-            QuickTools(onDismiss = { showQuickTools = false }, accentColor = themeAccent)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures { _, dragAmount ->
+                        if (dragAmount < -50f) isAppDrawerOpen = true
+                        if (dragAmount > 50f) showQuickTools = true
+                    }
+                }
+        )
+
+        AnimatedVisibility(
+            visible = showQuickTools,
+            enter = slideInVertically(initialOffsetY = { -it }),
+            exit = slideOutVertically(targetOffsetY = { -it })
+        ) {
+            QuickToolsOverlay(accentColor = accent) { showQuickTools = false }
         }
-        if (showAppDrawer) {
-            AppDrawer(onDismiss = { showAppDrawer = false }, accentColor = themeAccent)
+
+        AnimatedVisibility(
+            visible = isAppDrawerOpen,
+            enter = slideInVertically(initialOffsetY = { it }),
+            exit = slideOutVertically(targetOffsetY = { it })
+        ) {
+            AppDrawer(apps, accent, iconShape, fontSize) { isAppDrawerOpen = false }
+        }
+
+        if (showHiddenAppsUnlock) {
+            HiddenAppsAuthDialog(
+                onDismiss = { showHiddenAppsUnlock = false },
+                onSuccess = { showHiddenAppsUnlock = false }
+            )
         }
     }
 }

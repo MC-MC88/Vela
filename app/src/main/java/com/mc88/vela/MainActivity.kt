@@ -1,7 +1,6 @@
 package com.mc88.vela
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -15,7 +14,6 @@ import com.mc88.vela.ui.screens.SetupScreen
 import com.mc88.vela.ui.screens.SettingsScreen
 import com.mc88.vela.ui.theme.VelaTheme
 import com.mc88.vela.ui.theme.getThemeColors
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
@@ -27,23 +25,14 @@ class MainActivity : FragmentActivity() {
             val settingsManager = remember { SettingsManager(context) }
             val scope = rememberCoroutineScope()
             
-            var isSetupDone by remember { mutableStateOf<Boolean?>(null) }
-            var currentTheme by remember { mutableStateOf("GRAPHITE") }
-            var currentClock by remember { mutableStateOf(0) }
-            var currentShape by remember { mutableStateOf(0) }
-            var currentFontSize by remember { mutableStateOf(1f) }
-            var hiddenApps by remember { mutableStateOf<Set<String>>(emptySet()) }
+            val isSetupDone by settingsManager.isSetupDone.collectAsState(initial = null)
+            val currentTheme by settingsManager.theme.collectAsState(initial = "GRAPHITE")
+            val currentClock by settingsManager.clockStyle.collectAsState(initial = 0)
+            val currentShape by settingsManager.iconShape.collectAsState(initial = 0)
+            val currentFontSize by settingsManager.fontSize.collectAsState(initial = 1f)
+            val hiddenApps by settingsManager.hiddenApps.collectAsState(initial = emptySet())
+            
             var showSettings by remember { mutableStateOf(false) }
-
-            LaunchedEffect(Unit) {
-                settingsManager.isSetupDone.collectLatest { isSetupDone = it }
-                settingsManager.theme.collectLatest { currentTheme = it }
-                settingsManager.clockStyle.collectLatest { currentClock = it }
-                settingsManager.iconShape.collectLatest { currentShape = it }
-                settingsManager.fontSize.collectLatest { currentFontSize = it }
-                settingsManager.hiddenApps.collectLatest { hiddenApps = it }
-            }
-
             val (bg, accent) = getThemeColors(currentTheme)
 
             VelaTheme(themeName = currentTheme) {
@@ -57,14 +46,6 @@ class MainActivity : FragmentActivity() {
                             if (showSettings) {
                                 SettingsScreen(
                                     settingsManager = settingsManager,
-                                    currentTheme = currentTheme,
-                                    currentClock = currentClock,
-                                    currentShape = currentShape,
-                                    currentFontSize = currentFontSize,
-                                    onThemeChange = { theme -> scope.launch { settingsManager.setTheme(theme) } },
-                                    onClockChange = { style -> scope.launch { settingsManager.setClockStyle(style) } },
-                                    onShapeChange = { shape -> scope.launch { settingsManager.setIconShape(shape) } },
-                                    onFontChange = { size -> scope.launch { settingsManager.setFontSize(size) } },
                                     onBack = { showSettings = false }
                                 )
                             } else {

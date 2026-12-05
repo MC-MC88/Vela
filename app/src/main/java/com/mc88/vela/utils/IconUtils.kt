@@ -32,12 +32,6 @@ fun MonochromeIcon(
             try {
                 val drawable = context.packageManager.getApplicationIcon(appInfo.packageName)
                 val bitmap = drawable.toBitmap(width = 128, height = 128)
-                val colorMatrix = ColorMatrix().apply { setToSaturation(0f) }
-                val canvas = android.graphics.Canvas(bitmap)
-                val paint = android.graphics.Paint().apply {
-                    this.colorFilter = android.graphics.ColorMatrixColorFilter(colorMatrix)
-                }
-                canvas.drawBitmap(bitmap, 0f, 0f, paint)
                 bitmap.asImageBitmap()
             } catch (e: PackageManager.NameNotFoundException) {
                 null
@@ -49,7 +43,7 @@ fun MonochromeIcon(
         Image(
             bitmap = bitmapState.value!!,
             contentDescription = appInfo.label,
-            colorFilter = ColorFilter.tint(color),
+            colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
             modifier = modifier
                 .size(56.dp)
                 .clip(shape)

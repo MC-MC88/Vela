@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -28,7 +29,8 @@ import com.mc88.vela.services.LockScreenService
 import com.mc88.vela.ui.components.QuickToolsOverlay
 import com.mc88.vela.ui.components.VelaClock
 import com.mc88.vela.utils.*
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -43,8 +45,14 @@ fun HomeScreen(
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val apps = remember(hiddenApps) { getInstalledApps(context, hiddenApps) }
+    
+    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    
+    LaunchedEffect(hiddenApps) {
+        apps = withContext(Dispatchers.IO) {
+            getInstalledApps(context, hiddenApps)
+        }
+    }
     
     var showQuickTools by remember { mutableStateOf(false) }
     var isAppDrawerOpen by remember { mutableStateOf(false) }
@@ -62,6 +70,12 @@ fun HomeScreen(
                     },
                     onLongPress = { onOpenSettings() }
                 )
+            }
+            .pointerInput(Unit) {
+                detectVerticalDragGestures { _, dragAmount ->
+                    if (dragAmount < -50f && !isAppDrawerOpen) isAppDrawerOpen = true
+                    if (dragAmount > 50f && !showQuickTools) showQuickTools = true
+                }
             }
     ) {
         Column(
@@ -87,9 +101,15 @@ fun HomeScreen(
                 items(apps.take(12)) { app ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { launchApp(context, app.packageName) }
+                        modifier = Modifier
+                            .clickable { launchApp(context, app.packageName) }
+                            .padding(4.dp)
                     ) {
-                        MonochromeIcon(app, accent, getIconShape(iconShape))
+                        MonochromeIcon(
+                            appInfo = app,
+                            color = accent,
+                            shape = getIconShape(iconShape)
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = app.label,
@@ -102,17 +122,6 @@ fun HomeScreen(
                 }
             }
         }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { _, dragAmount ->
-                        if (dragAmount < -50f) isAppDrawerOpen = true
-                        if (dragAmount > 50f) showQuickTools = true
-                    }
-                }
-        )
 
         AnimatedVisibility(
             visible = showQuickTools,

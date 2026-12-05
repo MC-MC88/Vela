@@ -3,4 +3,4 @@
     android:accessibilityEventTypes="typeAllMask"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="true"
-    android:description="Required for double-tap to lock." />
+    android:description="@string/accessibility_service_description" />

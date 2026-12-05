@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Vela</string>
+    <string name="accessibility_desc">Required for double-tap to lock screen.</string>
+</resources>

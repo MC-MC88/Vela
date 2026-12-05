@@ -30,8 +30,8 @@ fun SettingsScreen(
     val currentClock by settingsManager.clockStyle.collectAsState(initial = 0)
     val currentShape by settingsManager.iconShape.collectAsState(initial = 0)
     val currentFontSize by settingsManager.fontSize.collectAsState(initial = 1f)
+    val showDrawerButton by settingsManager.showDrawerButton.collectAsState(initial = true)
     
-    val installedApps = remember { getInstalledApps(context, emptySet()) }
     var showHiddenAppsDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp)) {
@@ -63,6 +63,25 @@ fun SettingsScreen(
                     }
                 }
             }
+            
+            item {
+                Column {
+                    Text("Launcher Mode", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextButton(
+                            onClick = { scope.launch { settingsManager.setShowDrawerButton(true) } },
+                            colors = ButtonDefaults.textButtonColors(containerColor = if (showDrawerButton) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+                        ) { Text("Home + Apps", color = MaterialTheme.colorScheme.primary) }
+                        
+                        TextButton(
+                            onClick = { scope.launch { settingsManager.setShowDrawerButton(false) } },
+                            colors = ButtonDefaults.textButtonColors(containerColor = if (!showDrawerButton) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+                        ) { Text("Home Only", color = MaterialTheme.colorScheme.primary) }
+                    }
+                }
+            }
+
             item {
                 Column {
                     Text("Clock Style", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
@@ -81,6 +100,7 @@ fun SettingsScreen(
                     }
                 }
             }
+            
             item {
                 Column {
                     Text("Text Size", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
@@ -92,6 +112,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            
             item {
                 Button(
                     onClick = { showHiddenAppsDialog = true },
@@ -104,5 +125,33 @@ fun SettingsScreen(
                 Text("MC88. ALL RIGHTS reserved.", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), modifier = Modifier.padding(top = 32.dp))
             }
         }
+    }
+
+    if (showHiddenAppsDialog) {
+        val installedApps = remember { getInstalledApps(context, emptySet()) }
+        AlertDialog(
+            onDismissRequest = { showHiddenAppsDialog = false },
+            title = { Text("Hide Apps", color = MaterialTheme.colorScheme.primary) },
+            text = {
+                LazyColumn {
+                    items(installedApps) { app ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                scope.launch { settingsManager.toggleHiddenApp(app.packageName) }
+                            }.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(app.label, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHiddenAppsDialog = false }) {
+                    Text("Close", color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.background
+        )
     }
 }

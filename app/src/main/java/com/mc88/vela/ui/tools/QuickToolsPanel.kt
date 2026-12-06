@@ -147,7 +147,7 @@ fun QuickToolsPanel(
                 if (canWrite) {
                     KSlider(
                         value = controller.brightness.toFloat(),
-                        onChange = { controller.setBrightness(it.toInt()) },
+                        onChange = { controller.applyBrightness(it.toInt()) },
                         range = 1f..255f,
                         modifier = Modifier.weight(1f)
                     )

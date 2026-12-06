@@ -1,0 +1,345 @@
+package com.mc88.vela.ui.settings
+
+import android.Manifest
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mc88.vela.system.Permissions
+import com.mc88.vela.system.SystemActions
+import com.mc88.vela.ui.components.ClockPreview
+import com.mc88.vela.ui.components.Divider
+import com.mc88.vela.ui.components.IconShapes
+import com.mc88.vela.ui.components.KChip
+import com.mc88.vela.ui.components.KIcon
+import com.mc88.vela.ui.components.KIconButton
+import com.mc88.vela.ui.components.KIconView
+import com.mc88.vela.ui.components.KSlider
+import com.mc88.vela.ui.components.KText
+import com.mc88.vela.ui.components.VelaLogo
+import com.mc88.vela.ui.components.LayoutPreview
+import com.mc88.vela.ui.components.SectionTitle
+import com.mc88.vela.ui.components.SettingCard
+import com.mc88.vela.ui.components.SettingRow
+import com.mc88.vela.ui.components.ThemeCard
+import com.mc88.vela.ui.components.ToggleRow
+import com.mc88.vela.ui.components.pressable
+import com.mc88.vela.ui.theme.FW
+import com.mc88.vela.ui.theme.FontOptions
+import com.mc88.vela.ui.theme.LocalFonts
+import com.mc88.vela.ui.theme.LocalVela
+import com.mc88.vela.ui.theme.LocalResumeTick
+import com.mc88.vela.ui.theme.LocalSettings
+import com.mc88.vela.ui.theme.Themes
+import com.mc88.vela.ui.theme.buildFonts
+
+@Composable
+fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit) {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    val context = LocalContext.current
+    val tick = LocalResumeTick.current
+    val calendarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val homeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    val calendarOk = remember(tick) { Permissions.calendar(context) }
+    val writeOk = remember(tick) { Permissions.writeSettings(context) }
+    val accessOk = remember(tick) { Permissions.accessibility(context) }
+    val homeOk = remember(tick) { Permissions.isDefaultHome(context) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(t.bg)
+            .pointerInput(Unit) { detectTapGestures { } }
+            .statusBarsPadding()
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            KIconButton(KIcon.Back, onClick = onClose, filled = true)
+            Spacer(Modifier.width(14.dp))
+            KText("Settings", size = 32.sp, weight = FW.Light)
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+        ) {
+            SectionTitle("THEME")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(Themes.all, key = { it.id }) { th ->
+                    ThemeCard(th, th.id == s.themeId, { s.themeId = th.id }, Modifier.width(112.dp))
+                }
+            }
+
+            SectionTitle("FONT")
+            FontGrid()
+
+            SectionTitle("CLOCK")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("Stack", "Line", "Analog").forEachIndexed { i, name ->
+                    ClockPreview(i, name, s.clockStyle == i, { s.clockStyle = i }, Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            SettingCard {
+                ToggleRow("24-hour time", "Show the clock as 13:00 instead of 1:00 PM", s.clock24) { s.clock24 = it }
+            }
+
+            SectionTitle("LAYOUT")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LayoutCard("Home + Apps", "A clean home. Swipe up for all apps.", "drawer", s.layoutMode == "drawer", Modifier.weight(1f)) {
+                    s.layoutMode = "drawer"
+                }
+                LayoutCard("Home only", "Every app lives on your home pages.", "home", s.layoutMode == "home", Modifier.weight(1f)) {
+                    s.layoutMode = "home"
+                }
+            }
+
+            SectionTitle("ICONS")
+            SettingCard {
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    KText("Shape", size = 16.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IconShapes.all.forEach { opt ->
+                            val sel = s.iconShape == opt.id
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .pressable({ s.iconShape = opt.id }, scaleDown = 0.92f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(opt.shape)
+                                        .background(if (sel) t.accent else t.surfaceHigh)
+                                        .border(if (sel) 0.dp else 0.5.dp, t.line, opt.shape)
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                KText(opt.name, size = 11.sp, color = if (sel) t.ink else t.muted, maxLines = 1, align = TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+                Divider()
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        KText("Size", size = 16.sp, modifier = Modifier.weight(1f))
+                        KText("${s.iconSize} dp", size = 14.sp, color = t.muted)
+                    }
+                    KSlider(s.iconSize.toFloat(), { s.iconSize = it.toInt() }, 44f..68f, Modifier.fillMaxWidth())
+                }
+                Divider()
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    KText("Columns", size = 16.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KChip("4", s.columns == 4, { s.columns = 4 }, Modifier.weight(1f))
+                        KChip("5", s.columns == 5, { s.columns = 5 }, Modifier.weight(1f))
+                    }
+                }
+                Divider()
+                ToggleRow("App names", "Show labels under icons", s.showLabels) { s.showLabels = it }
+                Divider()
+                ToggleRow("Icon background", "Place each icon on a tile", s.iconBg) { s.iconBg = it }
+            }
+
+            SectionTitle("WALLPAPER")
+            SettingCard {
+                SettingRow("Change wallpaper", "Pick any wallpaper from your phone", onClick = {
+                    SystemActions.start(context, Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"))
+                }) { KIconView(KIcon.Image, tint = t.muted) }
+                Divider()
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        KText("Readability tint", size = 16.sp, modifier = Modifier.weight(1f))
+                        KText("${s.scrim}%", size = 14.sp, color = t.muted)
+                    }
+                    KSlider(s.scrim.toFloat(), { s.scrim = it.toInt() }, 0f..70f, Modifier.fillMaxWidth())
+                }
+            }
+
+            SectionTitle("WIDGETS")
+            SettingCard {
+                ToggleRow("Next event", "From your calendar", s.widgetEvent) { s.widgetEvent = it }
+                Divider()
+                ToggleRow("Battery", "Level and charging state", s.widgetBattery) { s.widgetBattery = it }
+                Divider()
+                ToggleRow("Quick note", "A small note on your home screen", s.widgetNote) { s.widgetNote = it }
+            }
+
+            SectionTitle("GESTURES")
+            SettingCard {
+                ToggleRow("Double tap to lock", "Tap an empty spot twice to turn the screen off", s.doubleTapLock) { s.doubleTapLock = it }
+                Divider()
+                ToggleRow("Haptic feedback", "A light tick on long-press and scrolling", s.haptics) { s.haptics = it }
+            }
+
+            SectionTitle("PRIVACY")
+            SettingCard {
+                SettingRow("Hidden apps", "Open the vault. Long-press the clock works too.", onClick = onOpenVault) {
+                    KIconView(KIcon.Chevron, tint = t.muted, dp = 20.dp)
+                }
+            }
+
+            SectionTitle("PERMISSIONS")
+            SettingCard {
+                SettingRow("Default home app", if (homeOk) "Vela is your home" else "Make Vela your home screen", onClick = {
+                    if (!homeOk) homeLauncher.launch(Permissions.homeIntent(context))
+                }) { StatusDot(homeOk) }
+                Divider()
+                SettingRow("Calendar", "Powers the next event widget", onClick = {
+                    if (!calendarOk) calendarLauncher.launch(Manifest.permission.READ_CALENDAR)
+                }) { StatusDot(calendarOk) }
+                Divider()
+                SettingRow("Display settings", "Brightness and auto-rotate tools", onClick = {
+                    if (!writeOk) Permissions.openWriteSettings(context)
+                }) { StatusDot(writeOk) }
+                Divider()
+                SettingRow("Accessibility", "Double tap to lock and screenshots", onClick = {
+                    if (!accessOk) Permissions.openAccessibility(context)
+                }) { StatusDot(accessOk) }
+            }
+
+            SectionTitle("ABOUT")
+            SettingCard {
+                Row(Modifier.padding(vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    VelaLogo(Modifier.size(56.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        KText("Vela", size = 22.sp, weight = FW.Medium)
+                        KText("Version 1.0.2", size = 14.sp, color = t.muted)
+                    }
+                }
+                Divider()
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    KText("100% no ads. No trackers. No internet access.", size = 14.sp, color = t.muted)
+                    Spacer(Modifier.height(6.dp))
+                    KText("© 2026 MC88. All rights reserved.", size = 14.sp, color = t.muted)
+                }
+                Divider()
+                SettingRow("Replay setup", "Walk through the welcome again", onClick = { s.setupDone = false }) {
+                    KIconView(KIcon.Chevron, tint = t.muted, dp = 20.dp)
+                }
+            }
+            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun StatusDot(ok: Boolean) {
+    val t = LocalVela.current
+    Box(
+        Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(if (ok) t.accent else t.surfaceHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        if (ok) KIconView(KIcon.Check, tint = t.onAccent, dp = 16.dp)
+        else KIconView(KIcon.Chevron, tint = t.muted, dp = 16.dp)
+    }
+}
+
+@Composable
+private fun FontGrid() {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FontOptions.all.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { opt ->
+                    val sel = s.fontId == opt.id
+                    val fonts = remember(opt.id) { buildFonts(opt.family) }
+                    val shape = RoundedCornerShape(20.dp)
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .pressable({ s.fontId = opt.id }, scaleDown = 0.95f)
+                            .height(86.dp)
+                            .clip(shape)
+                            .background(t.surface)
+                            .border(if (sel) 2.5.dp else 0.5.dp, if (sel) t.accent else t.line, shape),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        CompositionLocalProvider(LocalFonts provides fonts) {
+                            KText("Aa", size = 28.sp, weight = FW.Regular, color = if (sel) t.accent else t.ink)
+                        }
+                        KText(opt.name, size = 12.sp, color = t.muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutCard(
+    title: String,
+    sub: String,
+    mode: String,
+    selected: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val t = LocalVela.current
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier
+            .pressable(onClick, scaleDown = 0.97f)
+            .clip(shape)
+            .background(t.surface)
+            .border(if (selected) 2.5.dp else 0.5.dp, if (selected) t.accent else t.line, shape)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        LayoutPreview(mode)
+        Spacer(Modifier.height(14.dp))
+        KText(title, size = 15.sp, weight = FW.Medium, align = TextAlign.Center)
+        Spacer(Modifier.height(4.dp))
+        KText(sub, size = 12.sp, color = t.muted, align = TextAlign.Center)
+    }
+}

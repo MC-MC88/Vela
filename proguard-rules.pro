@@ -1,0 +1,1 @@
+-keep class com.mc88.vela.system.VelaAccessibilityService { *; }

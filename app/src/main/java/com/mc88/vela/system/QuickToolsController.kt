@@ -90,7 +90,7 @@ class QuickToolsController(private val context: Context) {
         refresh()
     }
 
-    fun setBrightness(value: Int) {
+        fun applyBrightness(value: Int) {
         if (!Permissions.writeSettings(context)) return
         val v = value.coerceIn(1, 255)
         Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)

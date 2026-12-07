@@ -44,7 +44,9 @@ fun fmt(pattern: String, ms: Long): String = SimpleDateFormat(pattern, Locale.EN
 
 @Composable
 fun ClockView(onTap: () -> Unit, onLong: () -> Unit, modifier: Modifier = Modifier) {
-    when (LocalSettings.current.clockStyle) {
+    val s = LocalSettings.current
+    val style = if (s.seniorMode && s.clockStyle == 0) 1 else s.clockStyle
+    when (style) {
         1 -> LineClock(onTap, onLong, modifier)
         2 -> AnalogClock(onTap, onLong, modifier)
         else -> StackClock(onTap, onLong, modifier)

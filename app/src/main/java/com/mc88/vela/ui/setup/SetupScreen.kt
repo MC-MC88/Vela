@@ -77,7 +77,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val PAGES = 7
+private const val PAGES = 8
 
 @Composable
 fun SetupScreen() {
@@ -128,7 +128,8 @@ fun SetupScreen() {
                     2 -> ThemePage(active)
                     3 -> ClockPage(active)
                     4 -> LayoutPage(active)
-                    5 -> PermissionsPage(active)
+                    5 -> ModePage(active)
+                    6 -> PermissionsPage(active)
                     else -> FinishPage(active)
                 }
             }
@@ -365,6 +366,60 @@ private fun LayoutPage(active: Boolean) {
             ) {
                 LayoutPreview(mode)
                 Spacer(Modifier.width(20.dp))
+                Column(Modifier.weight(1f)) {
+                    KText(title, size = 19.sp, weight = FW.Medium)
+                    Spacer(Modifier.height(6.dp))
+                    KText(sub, size = 14.sp, color = t.muted, lineHeight = 20.sp)
+                }
+                if (sel) {
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(t.accent),
+                        contentAlignment = Alignment.Center
+                    ) { KIconView(KIcon.Check, tint = t.onAccent, dp = 15.dp) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModePage(active: Boolean) {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageTitle("Who is this for?", "Pick the experience that feels right. You can change it later.", active)
+        listOf(
+            Triple(false, "Standard", "Clean, colorless and minimal. Every icon follows your theme."),
+            Triple(true, "Senior mode", "Big icons and text, a simple home, a Quick tools button and every app in its real colors.")
+        ).forEachIndexed { i, (senior, title, sub) ->
+            val sel = s.seniorMode == senior
+            val shape = RoundedCornerShape(28.dp)
+            Row(
+                Modifier
+                    .staggerIn(active, i + 2)
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp)
+                    .pressable({
+                        s.seniorMode = senior
+                        s.naturalIcons = senior
+                    }, scaleDown = 0.98f)
+                    .clip(shape)
+                    .background(t.surface)
+                    .border(if (sel) 2.5.dp else 0.5.dp, if (sel) t.accent else t.line, shape)
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(t.surfaceHigh),
+                    contentAlignment = Alignment.Center
+                ) { KIconView(if (senior) KIcon.Eye else KIcon.Contrast, tint = t.accent, dp = 28.dp) }
+                Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
                     KText(title, size = 19.sp, weight = FW.Medium)
                     Spacer(Modifier.height(6.dp))

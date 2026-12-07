@@ -132,13 +132,13 @@ fun DrawerContent(
                     }
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(s.columns),
+                        columns = GridCells.Fixed(s.uiColumns),
                         state = gridState,
                         contentPadding = PaddingValues(start = 14.dp, end = 30.dp, top = 8.dp, bottom = navBottom + 40.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(results, key = { it.id }) { app ->
-                            AppItem(app, s.showLabels, onLaunch, onMenu)
+                            AppItem(app, s.uiLabels, onLaunch, onMenu)
                         }
                     }
                 }
@@ -152,7 +152,7 @@ fun DrawerContent(
                 }
             }
         }
-        if (showGrid && query.isEmpty() && !searchOnly) {
+        if (showGrid && query.isEmpty() && !searchOnly && s.sortMode == "alpha") {
             val letters = remember(results) { results.map { it.initial }.distinct() }
             if (letters.isNotEmpty()) {
                 AlphabetRail(letters) { c ->

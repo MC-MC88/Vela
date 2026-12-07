@@ -59,3 +59,12 @@ object DefaultApps {
         return out
     }
 }
+
+fun sortApps(apps: List<AppInfo>, mode: String, order: List<String>): List<AppInfo> {
+    if (mode != "custom") return apps.sortedBy { it.label.lowercase() }
+    val idx = HashMap<String, Int>()
+    order.forEachIndexed { i, id -> idx[id] = i }
+    return apps.sortedWith(
+        compareBy<AppInfo>({ idx[it.id] ?: Int.MAX_VALUE }, { it.label.lowercase() })
+    )
+}

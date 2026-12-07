@@ -5,7 +5,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +47,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mc88.vela.data.AppInfo
+import com.mc88.vela.data.ColorIcon
+import com.mc88.vela.data.Folder
 import com.mc88.vela.data.IconStore
 import com.mc88.vela.ui.theme.FW
 import com.mc88.vela.ui.theme.LocalVela
@@ -86,7 +90,13 @@ object IconShapes {
 }
 
 @Composable
-fun AppGlyph(app: AppInfo, size: Dp, modifier: Modifier = Modifier) {
+fun AppGlyph(app: AppInfo, size: Dp, modifier: Modifier = Modifier, bare: Boolean = false) {
+    val s = LocalSettings.current
+    if (s.naturalIcons) NaturalGlyph(app, size, modifier) else MonoGlyph(app, size, modifier, bare)
+}
+
+@Composable
+private fun MonoGlyph(app: AppInfo, size: Dp, modifier: Modifier, bare: Boolean) {
     val t = LocalVela.current
     val s = LocalSettings.current
     val context = LocalContext.current
@@ -95,7 +105,8 @@ fun AppGlyph(app: AppInfo, size: Dp, modifier: Modifier = Modifier) {
     }
     val alpha by animateFloatAsState(if (mask != null) 1f else 0f, label = "glyphAlpha")
     val shape = IconShapes.byId(s.iconShape)
-    val base = if (s.iconBg) {
+    val tile = s.iconBg && !bare
+    val base = if (tile) {
         Modifier
             .clip(shape)
             .background(t.surface.copy(alpha = 0.92f))
@@ -104,7 +115,7 @@ fun AppGlyph(app: AppInfo, size: Dp, modifier: Modifier = Modifier) {
     Box(modifier.size(size).then(base), contentAlignment = Alignment.Center) {
         val m = mask
         if (m != null) {
-            val k = if (s.iconBg) 1f else 1.22f
+            val k = if (tile) 1f else if (bare) 1.1f else 1.22f
             Image(
                 bitmap = m,
                 contentDescription = null,
@@ -113,6 +124,41 @@ fun AppGlyph(app: AppInfo, size: Dp, modifier: Modifier = Modifier) {
                     .fillMaxSize()
                     .graphicsLayer {
                         this.alpha = alpha
+                        scaleX = k
+                        scaleY = k
+                    }
+            )
+        }
+    }
+}
+
+@Composable
+private fun NaturalGlyph(app: AppInfo, size: Dp, modifier: Modifier) {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    val context = LocalContext.current
+    val icon by produceState<ColorIcon?>(IconStore.peekColor(app.id), app.id) {
+        if (value == null) value = IconStore.color(context, app)
+    }
+    val alpha by animateFloatAsState(if (icon != null) 1f else 0f, label = "naturalAlpha")
+    val shape = IconShapes.byId(s.iconShape)
+    Box(
+        modifier
+            .size(size)
+            .clip(shape)
+            .background(t.surface),
+        contentAlignment = Alignment.Center
+    ) {
+        val ic = icon
+        if (ic != null) {
+            Image(
+                bitmap = ic.bitmap,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        this.alpha = alpha
+                        val k = if (ic.adaptive) 1.5f else 0.9f
                         scaleX = k
                         scaleY = k
                     }
@@ -145,11 +191,61 @@ fun AppItem(
             .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        AppGlyph(app, s.iconSize.dp, Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })
+        AppGlyph(app, s.uiIconSize.dp, Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })
         if (showLabel) {
             Spacer(Modifier.height(6.dp))
             KText(
                 app.label,
+                size = 12.sp,
+                color = t.ink,
+                maxLines = 1,
+                align = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun FolderItem(
+    folder: Folder,
+    apps: List<AppInfo>,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    val size = s.uiIconSize.dp
+    val shape = IconShapes.byId(s.iconShape)
+    Column(
+        modifier
+            .pressable(onClick)
+            .padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .size(size)
+                .clip(shape)
+                .background(t.surfaceHigh)
+                .border(0.5.dp, t.line, shape),
+            contentAlignment = Alignment.Center
+        ) {
+            val mini = size * 0.34f
+            val gap = size * 0.06f
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                apps.take(4).chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        row.forEach { AppGlyph(it, mini, bare = true) }
+                    }
+                }
+            }
+        }
+        if (showLabel) {
+            Spacer(Modifier.height(6.dp))
+            KText(
+                folder.name.ifBlank { "Folder" },
                 size = 12.sp,
                 color = t.ink,
                 maxLines = 1,

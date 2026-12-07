@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -37,7 +38,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mc88.vela.data.AppInfo
+import com.mc88.vela.data.Folder
 import com.mc88.vela.ui.components.AppItem
+import com.mc88.vela.ui.components.FolderItem
 import com.mc88.vela.ui.components.KIcon
 import com.mc88.vela.ui.components.KIconView
 import com.mc88.vela.ui.components.KText
@@ -45,17 +48,39 @@ import com.mc88.vela.ui.components.pressable
 import com.mc88.vela.ui.theme.LocalVela
 import com.mc88.vela.ui.theme.LocalSettings
 
+sealed class HomeCell {
+    class AppCell(val app: AppInfo) : HomeCell()
+    class FolderCell(val folder: Folder, val apps: List<AppInfo>) : HomeCell()
+}
+
+@Composable
+private fun CellView(
+    cell: HomeCell,
+    onLaunch: (AppInfo, Rect) -> Unit,
+    onMenu: (AppInfo) -> Unit,
+    onFolder: (Folder) -> Unit,
+    modifier: Modifier
+) {
+    val s = LocalSettings.current
+    when (cell) {
+        is HomeCell.AppCell -> AppItem(cell.app, s.uiLabels, onLaunch, onMenu, modifier)
+        is HomeCell.FolderCell -> FolderItem(cell.folder, cell.apps, s.uiLabels, { onFolder(cell.folder) }, modifier)
+    }
+}
+
 @Composable
 fun HomeLayer(
-    visibleApps: List<AppInfo>,
-    favorites: List<AppInfo>,
+    favCells: List<HomeCell>,
+    pageCells: List<HomeCell>,
     dock: List<AppInfo>,
     homeSignal: Int,
     onLaunch: (AppInfo, Rect) -> Unit,
     onMenu: (AppInfo) -> Unit,
+    onFolder: (Folder) -> Unit,
     onClock: () -> Unit,
     onVault: () -> Unit,
     onSearch: () -> Unit,
+    onTools: () -> Unit,
     onDoubleTap: () -> Unit,
     onLongPressEmpty: () -> Unit,
     onTapEmpty: () -> Unit
@@ -74,34 +99,56 @@ fun HomeLayer(
                 }
         )
         if (s.layoutMode == "home") {
-            PagedHome(visibleApps, dock, homeSignal, onLaunch, onMenu, onClock, onVault, onSearch)
+            PagedHome(pageCells, dock, homeSignal, onLaunch, onMenu, onFolder, onClock, onVault, onSearch, onTools)
         } else {
-            HomeFace(favorites, true, s.iconSize.dp + 118.dp, onLaunch, onMenu, onClock, onVault)
-            Column(
+            val extra = if (s.seniorMode) 48.dp else 0.dp
+            HomeFace(favCells, true, s.uiIconSize.dp + 118.dp + extra, onLaunch, onMenu, onFolder, onClock, onVault)
+            Box(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(bottom = 12.dp)
             ) {
-                SearchPill(onSearch)
-                Spacer(Modifier.height(12.dp))
-                Dock(dock, onLaunch, onMenu)
+                BottomBar(dock, onLaunch, onMenu, onSearch, onTools)
             }
         }
     }
 }
 
 @Composable
-fun SearchPill(onClick: () -> Unit) {
+private fun BottomBar(
+    dock: List<AppInfo>,
+    onLaunch: (AppInfo, Rect) -> Unit,
+    onMenu: (AppInfo) -> Unit,
+    onSearch: () -> Unit,
+    onTools: () -> Unit
+) {
+    val s = LocalSettings.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            Modifier
+                .padding(horizontal = 18.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SearchPill(onSearch, Modifier.weight(1f))
+            if (s.showToolsButton) ToolsButton(onTools)
+        }
+        Spacer(Modifier.height(12.dp))
+        Dock(dock.take(s.uiColumns), onLaunch, onMenu)
+    }
+}
+
+@Composable
+fun SearchPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalVela.current
-    val shape = RoundedCornerShape(26.dp)
+    val s = LocalSettings.current
+    val shape = RoundedCornerShape(30.dp)
     Row(
-        Modifier
-            .padding(horizontal = 18.dp)
-            .fillMaxWidth()
+        modifier
             .pressable(onClick, scaleDown = 0.98f)
-            .height(52.dp)
+            .height(if (s.seniorMode) 60.dp else 52.dp)
             .clip(shape)
             .background(t.surface.copy(alpha = 0.92f))
             .border(0.5.dp, t.line, shape)
@@ -110,26 +157,45 @@ fun SearchPill(onClick: () -> Unit) {
     ) {
         KIconView(KIcon.Search, tint = t.muted, dp = 20.dp)
         Spacer(Modifier.width(12.dp))
-        KText("Search apps", size = 16.sp, color = t.muted, modifier = Modifier.weight(1f))
+        KText("Search apps", size = 16.sp, color = t.muted, maxLines = 1, modifier = Modifier.weight(1f))
         KIconView(KIcon.Grid, tint = t.muted, dp = 20.dp)
     }
 }
 
 @Composable
+private fun ToolsButton(onClick: () -> Unit) {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    val d = if (s.seniorMode) 60.dp else 52.dp
+    Box(
+        Modifier
+            .pressable(onClick, scaleDown = 0.92f)
+            .size(d)
+            .clip(CircleShape)
+            .background(t.accent),
+        contentAlignment = Alignment.Center
+    ) {
+        KIconView(KIcon.Sliders, tint = t.onAccent, dp = if (s.seniorMode) 30.dp else 24.dp)
+    }
+}
+
+@Composable
 private fun HomeFace(
-    favorites: List<AppInfo>,
+    cells: List<HomeCell>,
     showFavorites: Boolean,
     bottomReserve: Dp,
     onLaunch: (AppInfo, Rect) -> Unit,
     onMenu: (AppInfo) -> Unit,
+    onFolder: (Folder) -> Unit,
     onClock: () -> Unit,
     onVault: () -> Unit
 ) {
     val s = LocalSettings.current
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val rows = if (maxHeight > 760.dp) 2 else 1
-        val cols = s.columns
+        val compact = s.seniorMode && maxHeight < 720.dp
+        val rows = if (s.seniorMode) 1 else if (maxHeight > 760.dp) 2 else 1
+        val cols = s.uiColumns
         Column(
             Modifier
                 .fillMaxSize()
@@ -139,15 +205,15 @@ private fun HomeFace(
         ) {
             Spacer(Modifier.height(18.dp))
             ClockView(onTap = onClock, onLong = onVault)
-            Spacer(Modifier.height(18.dp))
-            WidgetStack()
+            if (!compact) {
+                Spacer(Modifier.height(18.dp))
+                WidgetStack()
+            }
             Spacer(Modifier.weight(1f))
-            if (showFavorites && favorites.isNotEmpty()) {
-                favorites.take(rows * cols).chunked(cols).forEach { row ->
+            if (showFavorites && cells.isNotEmpty()) {
+                cells.take(rows * cols).chunked(cols).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
-                        row.forEach { app ->
-                            AppItem(app, s.showLabels, onLaunch, onMenu, Modifier.weight(1f))
-                        }
+                        row.forEach { cell -> CellView(cell, onLaunch, onMenu, onFolder, Modifier.weight(1f)) }
                         repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -166,6 +232,7 @@ private fun HomeFace(
 @Composable
 private fun Dock(dock: List<AppInfo>, onLaunch: (AppInfo, Rect) -> Unit, onMenu: (AppInfo) -> Unit) {
     val t = LocalVela.current
+    val s = LocalSettings.current
     val shape = RoundedCornerShape(32.dp)
     Row(
         Modifier
@@ -183,32 +250,34 @@ private fun Dock(dock: List<AppInfo>, onLaunch: (AppInfo, Rect) -> Unit, onMenu:
                 KText("Long-press an app to add it to your dock", size = 13.sp, color = t.muted)
             }
         }
-        dock.forEach { app -> AppItem(app, false, onLaunch, onMenu) }
+        dock.forEach { app -> AppItem(app, s.seniorMode, onLaunch, onMenu) }
     }
 }
 
 @Composable
 private fun PagedHome(
-    apps: List<AppInfo>,
+    cells: List<HomeCell>,
     dock: List<AppInfo>,
     homeSignal: Int,
     onLaunch: (AppInfo, Rect) -> Unit,
     onMenu: (AppInfo) -> Unit,
+    onFolder: (Folder) -> Unit,
     onClock: () -> Unit,
     onVault: () -> Unit,
-    onSearch: () -> Unit
+    onSearch: () -> Unit,
+    onTools: () -> Unit
 ) {
     val s = LocalSettings.current
     val t = LocalVela.current
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val reserve = s.iconSize.dp + 146.dp
+    val reserve = s.uiIconSize.dp + 146.dp + (if (s.seniorMode) 48.dp else 0.dp)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cols = s.columns
-        val cellH = s.iconSize.dp + (if (s.showLabels) 30.dp else 6.dp) + 14.dp
+        val cols = s.uiColumns
+        val cellH = s.uiIconSize.dp + (if (s.uiLabels) 30.dp else 6.dp) + 14.dp
         val avail = maxHeight - statusTop - 24.dp - reserve - navBottom
         val rows = maxOf(1, (avail / cellH).toInt())
-        val pages = apps.chunked(cols * rows)
+        val pages = cells.chunked(cols * rows)
         val pageCount = 1 + pages.size
         val pager = rememberPagerState(pageCount = { pageCount })
         LaunchedEffect(homeSignal) {
@@ -216,7 +285,7 @@ private fun PagedHome(
         }
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
             if (page == 0) {
-                HomeFace(emptyList(), false, reserve, onLaunch, onMenu, onClock, onVault)
+                HomeFace(emptyList(), false, reserve, onLaunch, onMenu, onFolder, onClock, onVault)
             } else {
                 Column(
                     Modifier
@@ -227,9 +296,7 @@ private fun PagedHome(
                 ) {
                     pages[page - 1].chunked(cols).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
-                            row.forEach { app ->
-                                AppItem(app, s.showLabels, onLaunch, onMenu, Modifier.weight(1f))
-                            }
+                            row.forEach { cell -> CellView(cell, onLaunch, onMenu, onFolder, Modifier.weight(1f)) }
                             repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
@@ -259,9 +326,7 @@ private fun PagedHome(
                     )
                 }
             }
-            SearchPill(onSearch)
-            Spacer(Modifier.height(12.dp))
-            Dock(dock, onLaunch, onMenu)
+            BottomBar(dock, onLaunch, onMenu, onSearch, onTools)
         }
     }
 }

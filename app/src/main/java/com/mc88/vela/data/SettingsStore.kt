@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.text.format.DateFormat
 import androidx.compose.runtime.mutableStateOf
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.reflect.KProperty
 
 class Pref<T>(
@@ -25,6 +27,25 @@ class Pref<T>(
     }
 }
 
+data class Folder(val id: String, val name: String, val apps: List<String>)
+
+private fun parseFolders(raw: String): List<Folder> = runCatching {
+    val arr = JSONArray(raw)
+    (0 until arr.length()).map { i ->
+        val o = arr.getJSONObject(i)
+        val a = o.getJSONArray("apps")
+        Folder(o.getString("id"), o.getString("name"), (0 until a.length()).map { a.getString(it) })
+    }
+}.getOrDefault(emptyList())
+
+private fun encodeFolders(list: List<Folder>): String {
+    val arr = JSONArray()
+    list.forEach { f ->
+        arr.put(JSONObject().put("id", f.id).put("name", f.name).put("apps", JSONArray(f.apps)))
+    }
+    return arr.toString()
+}
+
 class SettingsStore(context: Context) {
     private val sp = context.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
 
@@ -37,8 +58,8 @@ class SettingsStore(context: Context) {
     private fun str(key: String, d: String) =
         Pref(sp, key, d, { s, k, v -> s.getString(k, v) ?: v }, { e, k, v -> e.putString(k, v) })
 
-    private fun list(key: String) = Pref<List<String>>(
-        sp, key, emptyList(),
+    private fun list(key: String, def: List<String> = emptyList()) = Pref<List<String>>(
+        sp, key, def,
         { s, k, d ->
             val raw = s.getString(k, null)
             if (raw == null) d else if (raw.isEmpty()) emptyList() else raw.split("|")
@@ -69,11 +90,69 @@ class SettingsStore(context: Context) {
     var dock by list("dock")
     var favorites by list("favorites")
     var hidden by list("hidden")
+    var sortMode by str("sortMode", "alpha")
+    var appOrder by list("appOrder")
+    var seniorMode by bool("seniorMode", false)
+    var naturalIcons by bool("naturalIcons", false)
+    var toolsButton by bool("toolsButton", false)
+    var toolsStandard by list("toolsStandard", ToolCatalog.standardDefault)
+    var toolsSenior by list("toolsSenior", ToolCatalog.seniorDefault)
+    var pin by str("pin", "")
+    var foldersRaw by str("folders", "[]")
+
+    val folders: List<Folder> get() = parseFolders(foldersRaw)
+    val uiIconSize: Int get() = if (seniorMode) 76 else iconSize
+    val uiColumns: Int get() = if (seniorMode) 3 else columns
+    val uiLabels: Boolean get() = if (seniorMode) true else showLabels
+    val showToolsButton: Boolean get() = seniorMode || toolsButton
+    val activeTools: List<String> get() = if (seniorMode) toolsSenior else toolsStandard
+
+    fun toggleTool(id: String) {
+        val current = activeTools
+        val next = if (id in current) current - id else current + id
+        if (seniorMode) toolsSenior = next else toolsStandard = next
+    }
+
+    private fun saveFolders(list: List<Folder>) {
+        foldersRaw = encodeFolders(list.filter { it.apps.isNotEmpty() })
+    }
+
+    fun createFolder(firstApp: String): String {
+        val id = System.currentTimeMillis().toString(36)
+        val cleaned = folders.map { it.copy(apps = it.apps - firstApp) }
+        saveFolders(cleaned + Folder(id, "New folder", listOf(firstApp)))
+        return id
+    }
+
+    fun addToFolder(folderId: String, appId: String) {
+        saveFolders(folders.map { f ->
+            if (f.id == folderId) f.copy(apps = (f.apps - appId) + appId) else f.copy(apps = f.apps - appId)
+        })
+    }
+
+    fun removeFromFolder(appId: String) {
+        saveFolders(folders.map { it.copy(apps = it.apps - appId) })
+    }
+
+    fun renameFolder(id: String, name: String) {
+        saveFolders(folders.map { if (it.id == id) it.copy(name = name.take(24)) else it })
+    }
+
+    fun deleteFolder(id: String) {
+        saveFolders(folders.filter { it.id != id })
+    }
+
+    fun resetPin() {
+        pin = ""
+        pinHash = ""
+        hidden = emptyList()
+    }
 
     fun hideApp(id: String) {
         if (id !in hidden) hidden = hidden + id
         dock = dock - id
         favorites = favorites - id
+        removeFromFolder(id)
     }
 
     fun unhideApp(id: String) {
@@ -89,7 +168,7 @@ class SettingsStore(context: Context) {
             dock = dock - id
             return true
         }
-        if (dock.size >= columns) return false
+        if (dock.size >= uiColumns) return false
         dock = dock + id
         return true
     }

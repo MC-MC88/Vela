@@ -62,7 +62,8 @@ fun WidgetStack(modifier: Modifier = Modifier) {
     val s = LocalSettings.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (s.widgetEvent) EventWidget()
-        if (s.widgetBattery || s.widgetNote) {
+        val showNote = s.widgetNote && !s.seniorMode
+        if (s.widgetBattery || showNote) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -71,10 +72,10 @@ fun WidgetStack(modifier: Modifier = Modifier) {
             ) {
                 if (s.widgetBattery) {
                     BatteryWidget(
-                        if (s.widgetNote) Modifier.width(116.dp).fillMaxHeight() else Modifier.fillMaxWidth()
+                        if (showNote) Modifier.width(116.dp).fillMaxHeight() else Modifier.fillMaxWidth()
                     )
                 }
-                if (s.widgetNote) NoteWidget(Modifier.weight(1f).fillMaxHeight())
+                if (showNote) NoteWidget(Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

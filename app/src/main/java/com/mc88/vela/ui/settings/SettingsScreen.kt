@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mc88.vela.data.ToolCatalog
 import com.mc88.vela.system.Permissions
 import com.mc88.vela.system.SystemActions
 import com.mc88.vela.ui.components.ClockPreview
@@ -67,7 +68,7 @@ import com.mc88.vela.ui.theme.Themes
 import com.mc88.vela.ui.theme.buildFonts
 
 @Composable
-fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit) {
+fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -> Unit) {
     val t = LocalVela.current
     val s = LocalSettings.current
     val context = LocalContext.current
@@ -102,6 +103,18 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
+            SectionTitle("MODE")
+            SettingCard {
+                ToggleRow(
+                    "Senior mode",
+                    "Bigger icons, a simpler home, a Quick tools button and original app colors",
+                    s.seniorMode
+                ) { on ->
+                    s.seniorMode = on
+                    if (on) s.naturalIcons = true
+                }
+            }
+
             SectionTitle("THEME")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(Themes.all, key = { it.id }) { th ->
@@ -162,26 +175,53 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit) {
                     }
                 }
                 Divider()
-                Column(Modifier.padding(vertical = 14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KText("Size", size = 16.sp, modifier = Modifier.weight(1f))
-                        KText("${s.iconSize} dp", size = 14.sp, color = t.muted)
+                ToggleRow("Original app colors", "Show every app in its real colors instead of your theme", s.naturalIcons) { s.naturalIcons = it }
+                if (s.seniorMode) {
+                    Divider()
+                    SettingRow("Size and columns", "Senior mode keeps icons large and easy to tap")
+                } else {
+                    Divider()
+                    Column(Modifier.padding(vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KText("Size", size = 16.sp, modifier = Modifier.weight(1f))
+                            KText("${s.iconSize} dp", size = 14.sp, color = t.muted)
+                        }
+                        KSlider(s.iconSize.toFloat(), { s.iconSize = it.toInt() }, 44f..68f, Modifier.fillMaxWidth())
                     }
-                    KSlider(s.iconSize.toFloat(), { s.iconSize = it.toInt() }, 44f..68f, Modifier.fillMaxWidth())
+                    Divider()
+                    Column(Modifier.padding(vertical = 14.dp)) {
+                        KText("Columns", size = 16.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            KChip("4", s.columns == 4, { s.columns = 4 }, Modifier.weight(1f))
+                            KChip("5", s.columns == 5, { s.columns = 5 }, Modifier.weight(1f))
+                        }
+                    }
+                    Divider()
+                    ToggleRow("App names", "Show labels under icons", s.showLabels) { s.showLabels = it }
                 }
-                Divider()
+                if (!s.naturalIcons) {
+                    Divider()
+                    ToggleRow("Icon background", "Place each icon on a tile", s.iconBg) { s.iconBg = it }
+                }
+            }
+
+            SectionTitle("APPS")
+            SettingCard {
                 Column(Modifier.padding(vertical = 14.dp)) {
-                    KText("Columns", size = 16.sp)
+                    KText("Order", size = 16.sp)
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KChip("4", s.columns == 4, { s.columns = 4 }, Modifier.weight(1f))
-                        KChip("5", s.columns == 5, { s.columns = 5 }, Modifier.weight(1f))
+                        KChip("A to Z", s.sortMode == "alpha", { s.sortMode = "alpha" }, Modifier.weight(1f))
+                        KChip("Custom", s.sortMode == "custom", { s.sortMode = "custom" }, Modifier.weight(1f))
                     }
                 }
                 Divider()
-                ToggleRow("App names", "Show labels under icons", s.showLabels) { s.showLabels = it }
+                SettingRow("Arrange apps", "Drag to reorder apps, favorites and your dock", onClick = onArrange) {
+                    KIconView(KIcon.Chevron, tint = t.muted, dp = 20.dp)
+                }
                 Divider()
-                ToggleRow("Icon background", "Place each icon on a tile", s.iconBg) { s.iconBg = it }
+                SettingRow("Folders", "Long-press any app and choose Add to folder")
             }
 
             SectionTitle("WALLPAPER")
@@ -208,8 +248,24 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit) {
                 ToggleRow("Quick note", "A small note on your home screen", s.widgetNote) { s.widgetNote = it }
             }
 
+            SectionTitle("QUICK TOOLS")
+            SettingCard {
+                SettingRow(
+                    if (s.seniorMode) "Showing in Senior mode" else "Showing in Standard mode",
+                    "Switch on only the tools you want"
+                )
+                ToolCatalog.all.forEach { tool ->
+                    Divider()
+                    ToggleRow(tool.label, null, tool.id in s.activeTools) { s.toggleTool(tool.id) }
+                }
+            }
+
             SectionTitle("GESTURES")
             SettingCard {
+                if (!s.seniorMode) {
+                    ToggleRow("Quick tools button", "Show a button on the home screen", s.toolsButton) { s.toolsButton = it }
+                    Divider()
+                }
                 ToggleRow("Double tap to lock", "Tap an empty spot twice to turn the screen off", s.doubleTapLock) { s.doubleTapLock = it }
                 Divider()
                 ToggleRow("Haptic feedback", "A light tick on long-press and scrolling", s.haptics) { s.haptics = it }

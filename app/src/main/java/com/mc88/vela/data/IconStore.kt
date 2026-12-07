@@ -13,14 +13,50 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
+class ColorIcon(val bitmap: ImageBitmap, val adaptive: Boolean)
+
 object IconStore {
     private const val SIZE = 144
     private val cache = ConcurrentHashMap<String, ImageBitmap>()
+    private val colorCache = ConcurrentHashMap<String, ColorIcon>()
 
     fun peek(id: String): ImageBitmap? = cache[id]
 
     fun removePackage(pkg: String) {
         cache.keys.filter { it.startsWith("$pkg/") }.forEach { cache.remove(it) }
+        colorCache.keys.filter { it.startsWith("$pkg/") }.forEach { colorCache.remove(it) }
+    }
+
+    fun peekColor(id: String): ColorIcon? = colorCache[id]
+
+    suspend fun color(context: Context, app: AppInfo): ColorIcon? {
+        colorCache[app.id]?.let { return it }
+        return withContext(Dispatchers.Default) {
+            runCatching { buildColor(context, app) }.getOrNull()?.also { colorCache[app.id] = it }
+        }
+    }
+
+    private fun buildColor(context: Context, app: AppInfo): ColorIcon {
+        val drawable = context.packageManager.getActivityIcon(ComponentName(app.packageName, app.className))
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        if (drawable is AdaptiveIconDrawable) {
+            val bg = drawable.background
+            val fg = drawable.foreground
+            if (bg != null) {
+                bg.mutate().setBounds(0, 0, SIZE, SIZE)
+                bg.draw(canvas)
+            }
+            if (fg != null) {
+                fg.mutate().setBounds(0, 0, SIZE, SIZE)
+                fg.draw(canvas)
+            }
+        } else {
+            val d = drawable.mutate()
+            d.setBounds(0, 0, SIZE, SIZE)
+            d.draw(canvas)
+        }
+        return ColorIcon(bmp.asImageBitmap(), drawable is AdaptiveIconDrawable)
     }
 
     suspend fun mask(context: Context, app: AppInfo): ImageBitmap? {

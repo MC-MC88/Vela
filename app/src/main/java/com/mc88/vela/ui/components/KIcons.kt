@@ -23,7 +23,8 @@ import kotlin.math.sin
 enum class KIcon {
     Torch, Wifi, Bluetooth, Data, Airplane, Silent, Rotate, Screenshot, Location, Lock,
     Sliders, Sun, Info, Home, Dock, EyeOff, Trash, Search, Close, Calendar, Battery,
-    Note, Chevron, Check, Back, Contrast, Shield, Clock, Grid, Plus, Image
+    Note, Chevron, Check, Back, Contrast, Shield, Clock, Grid, Plus, Image,
+    Folder, Camera, Video, Magnifier, Hotspot, Drag, Eye
 }
 
 @Composable
@@ -237,6 +238,49 @@ private fun DrawScope.drawKIcon(icon: KIcon, c: Color) {
             rr(c, 3f, 4f, 18f, 16f, 3f)
             ci(c, 8.5f, 9.5f, 1.8f)
             pl(c, false, 4f, 18f, 10f, 12f, 14f, 16f, 17f, 13f, 20f, 16f)
+        }
+        KIcon.Folder -> pl(c, true, 3f, 18.5f, 3f, 6f, 9f, 6f, 11.5f, 8.5f, 21f, 8.5f, 21f, 18.5f)
+        KIcon.Camera -> {
+            rr(c, 3f, 7f, 18f, 13f, 3f)
+            ci(c, 12f, 13.5f, 3.5f)
+            pl(c, false, 8f, 7f, 9.5f, 4f, 14.5f, 4f, 16f, 7f)
+        }
+        KIcon.Video -> {
+            rr(c, 3f, 6f, 13f, 12f, 3f)
+            pl(c, true, 16f, 10.5f, 21f, 7.5f, 21f, 16.5f, 16f, 13.5f)
+        }
+        KIcon.Magnifier -> {
+            ci(c, 10.5f, 10.5f, 6.5f)
+            ln(c, 15.5f, 15.5f, 21f, 21f)
+            ln(c, 8f, 10.5f, 13f, 10.5f)
+            ln(c, 10.5f, 8f, 10.5f, 13f)
+        }
+        KIcon.Hotspot -> {
+            ci(c, 12f, 12f, 1.8f, true)
+            ar(c, 12f, 12f, 5f, 135f, 90f)
+            ar(c, 12f, 12f, 9f, 135f, 90f)
+            ar(c, 12f, 12f, 5f, -45f, 90f)
+            ar(c, 12f, 12f, 9f, -45f, 90f)
+            ln(c, 12f, 14f, 12f, 21f)
+        }
+        KIcon.Drag -> {
+            ci(c, 9f, 6f, 1.5f, true)
+            ci(c, 15f, 6f, 1.5f, true)
+            ci(c, 9f, 12f, 1.5f, true)
+            ci(c, 15f, 12f, 1.5f, true)
+            ci(c, 9f, 18f, 1.5f, true)
+            ci(c, 15f, 18f, 1.5f, true)
+        }
+        KIcon.Eye -> {
+            val p = Path()
+            p.moveTo(2.5f, 12f)
+            p.cubicTo(5f, 7.5f, 8.5f, 6f, 12f, 6f)
+            p.cubicTo(15.5f, 6f, 19f, 7.5f, 21.5f, 12f)
+            p.cubicTo(19f, 16.5f, 15.5f, 18f, 12f, 18f)
+            p.cubicTo(8.5f, 18f, 5f, 16.5f, 2.5f, 12f)
+            p.close()
+            drawPath(p, c, style = stroke())
+            ci(c, 12f, 12f, 2.8f)
         }
     }
 }

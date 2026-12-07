@@ -42,13 +42,20 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Velocity
 import com.mc88.vela.data.AppInfo
 import com.mc88.vela.data.DefaultApps
+import com.mc88.vela.data.Folder
+import com.mc88.vela.data.sortApps
 import com.mc88.vela.data.LauncherViewModel
 import com.mc88.vela.system.VelaAccessibilityService
 import com.mc88.vela.system.QuickToolsController
 import com.mc88.vela.system.SystemActions
 import com.mc88.vela.ui.drawer.DrawerContent
+import com.mc88.vela.ui.arrange.ArrangeScreen
+import com.mc88.vela.ui.folders.FolderOverlay
+import com.mc88.vela.ui.home.HomeCell
 import com.mc88.vela.ui.home.HomeLayer
 import com.mc88.vela.ui.menu.AppMenu
+import com.mc88.vela.ui.menu.FolderPicker
+import com.mc88.vela.ui.tools.MagnifierScreen
 import com.mc88.vela.ui.settings.SettingsScreen
 import com.mc88.vela.ui.theme.LocalVela
 import com.mc88.vela.ui.theme.LocalSettings
@@ -78,13 +85,29 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
     var settingsOpen by remember { mutableStateOf(false) }
     var vaultOpen by remember { mutableStateOf(false) }
     var pendingHide by remember { mutableStateOf<AppInfo?>(null) }
+    var pickerApp by remember { mutableStateOf<AppInfo?>(null) }
+    var lastPicker by remember { mutableStateOf<AppInfo?>(null) }
+    var folderOpenId by remember { mutableStateOf<String?>(null) }
+    var folderFocus by remember { mutableStateOf(false) }
+    var lastFolder by remember { mutableStateOf<Folder?>(null) }
+    var magnifierOpen by remember { mutableStateOf(false) }
+    var arrangeOpen by remember { mutableStateOf(false) }
 
     val allApps = vm.apps
     val hiddenIds = s.hidden
     val visible = remember(allApps, hiddenIds) { allApps.filter { it.id !in hiddenIds } }
     val byId = remember(allApps) { allApps.associateBy { it.id } }
+    val sorted = remember(visible, s.sortMode, s.appOrder) { sortApps(visible, s.sortMode, s.appOrder) }
     val dockApps = s.dock.mapNotNull { byId[it] }.filter { it.id !in hiddenIds }
     val favApps = s.favorites.mapNotNull { byId[it] }.filter { it.id !in hiddenIds }
+    val folders = s.folders
+    val inFolder = folders.flatMap { it.apps }.toSet()
+    val folderCells: List<HomeCell> = folders.mapNotNull { f ->
+        val list = f.apps.mapNotNull { byId[it] }.filter { it.id !in hiddenIds }
+        if (list.isEmpty()) null else HomeCell.FolderCell(f, list)
+    }
+    val favCells: List<HomeCell> = folderCells + favApps.filter { it.id !in inFolder }.map { HomeCell.AppCell(it) }
+    val pageCells: List<HomeCell> = folderCells + sorted.filter { it.id !in inFolder }.map { HomeCell.AppCell(it) }
 
     val sheetSpring = spring<Float>(dampingRatio = 0.88f, stiffness = 380f)
 
@@ -153,14 +176,23 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
     LaunchedEffect(allApps, s.dockInit) {
         if (allApps.isNotEmpty() && !s.dockInit) {
             val ids = withContext(Dispatchers.Default) { DefaultApps.resolve(context, allApps) }
-            s.dock = ids.take(s.columns)
+            s.dock = ids.take(s.uiColumns)
             s.dockInit = true
         }
+    }
+
+    LaunchedEffect(folderOpenId, folders) {
+        val f = folders.firstOrNull { it.id == folderOpenId }
+        if (f != null) lastFolder = f else if (folderOpenId != null) folderOpenId = null
     }
 
     LaunchedEffect(homeSignal) {
         if (homeSignal > 0) {
             menuApp = null
+            pickerApp = null
+            folderOpenId = null
+            magnifierOpen = false
+            arrangeOpen = false
             vaultOpen = false
             settingsOpen = false
             launch { drawerP.animateTo(0f, sheetSpring) }
@@ -170,9 +202,13 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
 
     BackHandler {
         when {
+            magnifierOpen -> magnifierOpen = false
             menuApp != null -> menuApp = null
+            pickerApp != null -> pickerApp = null
             vaultOpen -> vaultOpen = false
+            arrangeOpen -> arrangeOpen = false
             settingsOpen -> settingsOpen = false
+            folderOpenId != null -> folderOpenId = null
             toolsP.value > 0f -> closeTools()
             drawerP.value > 0f -> closeDrawer()
         }
@@ -220,12 +256,17 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                 )
         ) {
             HomeLayer(
-                visibleApps = visible,
-                favorites = favApps,
+                favCells = favCells,
+                pageCells = pageCells,
                 dock = dockApps,
                 homeSignal = homeSignal,
                 onLaunch = launchApp,
                 onMenu = openMenu,
+                onFolder = { f ->
+                    folderFocus = false
+                    folderOpenId = f.id
+                },
+                onTools = { scope.launch { toolsP.animateTo(1f, sheetSpring) } },
                 onClock = { SystemActions.openClock(context) },
                 onVault = {
                     if (s.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -286,7 +327,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                     }
             ) {
                 DrawerContent(
-                    apps = visible,
+                    apps = sorted,
                     searchOnly = s.layoutMode == "home",
                     autoFocus = drawerFocus,
                     nested = nested,
@@ -323,8 +364,38 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                 onLock = {
                     closeTools()
                     lockPhone()
+                },
+                onMagnifier = {
+                    closeTools()
+                    magnifierOpen = true
                 }
             )
+        }
+
+        AnimatedVisibility(
+            visible = folderOpenId != null,
+            enter = fadeIn(tween(200)) + scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.92f),
+            exit = fadeOut(tween(160)) + scaleOut(tween(200), targetScale = 0.94f)
+        ) {
+            val f = folders.firstOrNull { it.id == folderOpenId } ?: lastFolder
+            if (f != null) {
+                FolderOverlay(
+                    folder = f,
+                    apps = f.apps.mapNotNull { byId[it] }.filter { it.id !in hiddenIds },
+                    focusName = folderFocus,
+                    onClose = { folderOpenId = null },
+                    onLaunch = { app, rect ->
+                        folderOpenId = null
+                        launchApp(app, rect)
+                    },
+                    onMenu = openMenu,
+                    onRename = { name -> s.renameFolder(f.id, name) },
+                    onDissolve = {
+                        s.deleteFolder(f.id)
+                        folderOpenId = null
+                    }
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -339,6 +410,16 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                     inDock = app.id in s.dock,
                     inFavorites = app.id in s.favorites,
                     showFavorites = s.layoutMode != "home",
+                    inFolder = app.id in inFolder,
+                    onFolder = {
+                        menuApp = null
+                        if (app.id in inFolder) {
+                            s.removeFromFolder(app.id)
+                        } else {
+                            lastPicker = app
+                            pickerApp = app
+                        }
+                    },
                     onDismiss = { menuApp = null },
                     onToggleDock = {
                         if (!s.toggleDock(app.id)) {
@@ -370,14 +451,48 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
         }
 
         AnimatedVisibility(
+            visible = pickerApp != null,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(160))
+        ) {
+            val app = lastPicker
+            if (app != null) {
+                FolderPicker(
+                    app = app,
+                    folders = folders,
+                    onDismiss = { pickerApp = null },
+                    onPick = { f ->
+                        s.addToFolder(f.id, app.id)
+                        pickerApp = null
+                    },
+                    onNew = {
+                        val id = s.createFolder(app.id)
+                        pickerApp = null
+                        folderFocus = true
+                        folderOpenId = id
+                    }
+                )
+            }
+        }
+
+        AnimatedVisibility(
             visible = settingsOpen,
             enter = slideInHorizontally(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
             exit = slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200))
         ) {
             SettingsScreen(
                 onClose = { settingsOpen = false },
-                onOpenVault = { vaultOpen = true }
+                onOpenVault = { vaultOpen = true },
+                onArrange = { arrangeOpen = true }
             )
+        }
+
+        AnimatedVisibility(
+            visible = arrangeOpen,
+            enter = slideInHorizontally(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
+            exit = slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200))
+        ) {
+            ArrangeScreen(apps = visible, onClose = { arrangeOpen = false })
         }
 
         AnimatedVisibility(
@@ -399,6 +514,14 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                 },
                 onLaunch = launchApp
             )
+        }
+
+        AnimatedVisibility(
+            visible = magnifierOpen,
+            enter = fadeIn(tween(240)) + scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.94f),
+            exit = fadeOut(tween(200)) + scaleOut(tween(220), targetScale = 0.96f)
+        ) {
+            MagnifierScreen(onClose = { magnifierOpen = false })
         }
     }
 }

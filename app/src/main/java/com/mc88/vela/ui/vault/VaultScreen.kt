@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -63,23 +64,33 @@ fun VaultOverlay(
     val t = LocalVela.current
     val s = LocalSettings.current
     var unlocked by remember { mutableStateOf(false) }
+    var justCreated by remember { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxSize()
             .background(t.bg)
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
-        if (!unlocked) {
+        if (justCreated) {
+            PinCreated(
+                pin = s.pin,
+                onContinue = {
+                    justCreated = false
+                    if (pending != null) onPendingDone() else unlocked = true
+                }
+            )
+        } else if (!unlocked) {
             PinPad(
                 creating = s.pinHash.isEmpty(),
                 pendingLabel = pending?.label,
                 onClose = onClose,
                 onVerified = { unlocked = true },
-                onCreated = { if (pending != null) onPendingDone() else unlocked = true }
+                onCreated = { justCreated = true }
             )
         } else {
             VaultList(apps, onClose, onLaunch, onChangePin = {
                 s.pinHash = ""
+                s.pin = ""
                 unlocked = false
             })
         }
@@ -100,6 +111,7 @@ private fun PinPad(
     var first by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
     val shake = remember { Animatable(0f) }
+    var askReset by remember { mutableStateOf(false) }
 
     LaunchedEffect(entry) {
         if (entry.length == 4) {
@@ -111,6 +123,7 @@ private fun PinPad(
                     message = ""
                 } else if (first == entry) {
                     s.pinHash = Pin.hash(entry)
+                    s.pin = entry
                     onCreated()
                 } else {
                     message = "PINs did not match. Start again."
@@ -138,6 +151,7 @@ private fun PinPad(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -210,7 +224,96 @@ private fun PinPad(
                 }
             }
         }
+        if (!creating) {
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier
+                    .pressable({ askReset = true })
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            ) { KText("Forgot your PIN?", size = 15.sp, color = t.muted) }
+        }
         Spacer(Modifier.weight(1.2f))
+    }
+    if (askReset) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.6f))
+                .pointerInput(Unit) { detectTapGestures { askReset = false } },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                Modifier
+                    .padding(28.dp)
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(t.surface)
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                KText("Reset your PIN?", size = 22.sp, weight = FW.Medium)
+                Spacer(Modifier.height(10.dp))
+                KText(
+                    "Your hidden apps will become visible again so you never lose them. You can hide them again with a new PIN.",
+                    size = 14.sp,
+                    color = t.muted,
+                    align = TextAlign.Center,
+                    lineHeight = 20.sp
+                )
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KButton("Cancel", { askReset = false }, Modifier.weight(1f), filled = false)
+                    KButton("Reset", {
+                        s.resetPin()
+                        askReset = false
+                        entry = ""
+                        first = null
+                        message = ""
+                    }, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun PinCreated(pin: String, onContinue: () -> Unit) {
+    val t = LocalVela.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.weight(1f))
+        KIconView(KIcon.Check, tint = t.accent, dp = 40.dp)
+        Spacer(Modifier.height(18.dp))
+        KText("Your PIN is ready", size = 28.sp, weight = FW.Light)
+        Spacer(Modifier.height(8.dp))
+        KText(
+            "Remember it. You can see it again inside the vault.",
+            size = 14.sp,
+            color = t.muted,
+            align = TextAlign.Center
+        )
+        Spacer(Modifier.height(32.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            pin.forEach { d ->
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(t.surface),
+                    contentAlignment = Alignment.Center
+                ) { KText(d.toString(), size = 32.sp, weight = FW.Light, color = t.accent) }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        KButton("Continue", onContinue, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -238,6 +341,7 @@ private fun VaultList(
             Spacer(Modifier.width(6.dp))
             KText(if (adding) "Choose apps to hide" else "Hidden apps", size = 26.sp, weight = FW.Light)
         }
+        if (!adding) PinCard()
         LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp)) {
             if (adding) {
                 items(others, key = { it.id }) { app ->
@@ -300,6 +404,36 @@ private fun AppRow(app: AppInfo, action: String, onClick: () -> Unit, onAction: 
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             KText(action, size = 13.sp, weight = FW.Medium)
+        }
+    }
+}
+
+@Composable
+private fun PinCard() {
+    val t = LocalVela.current
+    val s = LocalSettings.current
+    var shown by remember { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(t.surface)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        KIconView(KIcon.Lock, tint = t.accent, dp = 22.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            KText("Your PIN", size = 13.sp, color = t.muted)
+            KText(
+                if (s.pin.isEmpty()) "Not saved. Change PIN to set it again." else if (shown) s.pin.toCharArray().joinToString("  ") else "•  •  •  •",
+                size = 20.sp,
+                weight = FW.Medium
+            )
+        }
+        if (s.pin.isNotEmpty()) {
+            KIconButton(if (shown) KIcon.EyeOff else KIcon.Eye, onClick = { shown = !shown })
         }
     }
 }

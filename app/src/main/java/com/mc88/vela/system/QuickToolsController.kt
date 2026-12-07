@@ -90,7 +90,7 @@ class QuickToolsController(private val context: Context) {
         refresh()
     }
 
-        fun applyBrightness(value: Int) {
+    fun applyBrightness(value: Int) {
         if (!Permissions.writeSettings(context)) return
         val v = value.coerceIn(1, 255)
         Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
@@ -103,6 +103,17 @@ class QuickToolsController(private val context: Context) {
             SystemActions.start(context, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         } else {
             SystemActions.open(context, Settings.ACTION_WIFI_SETTINGS)
+        }
+    }
+
+    fun openHotspot() {
+        val tether = Intent()
+            .setClassName("com.android.settings", "com.android.settings.TetherSettings")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(tether)
+        } catch (e: Exception) {
+            SystemActions.open(context, Settings.ACTION_WIRELESS_SETTINGS)
         }
     }
 

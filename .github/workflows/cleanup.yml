@@ -1,0 +1,24 @@
+name: Cleanup
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: Number of newest runs to keep
+        required: true
+        default: "5"
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Delete old runs and their artifacts
+      env:
+        GH_TOKEN: ${{ github.token }}
+        KEEP: ${{ github.event.inputs.keep }}
+      run: |
+        START=$((KEEP + 1))
+        gh run list --repo "$GITHUB_REPOSITORY" --limit 1000 --json databaseId --jq '.[].databaseId' \
+          | tail -n +"$START" \
+          | xargs -r -I{} gh run delete {} --repo "$GITHUB_REPOSITORY"

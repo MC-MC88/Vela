@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to Vela are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Nothing yet.
+
+## [1.1.0] - 2026-12-07
+
+### Added
+- Folders. Long-press any app and choose Add to folder. Folders can be renamed and dissolved.
+- Custom app order. Choose A to Z or Custom, then drag apps, favorites and the dock into place.
+- Senior mode. Larger icons and text, a simpler home, a permanent Quick tools button and a dedicated setup step.
+- Original app colors. Show every app in its real colors instead of the colorless theme look.
+- Magnifier. Uses the camera with a zoom slider and a light.
+- Customizable Quick tools with 14 tools, including Camera, Video, Hotspot and Magnifier. Standard mode and Senior mode keep separate lists.
+- Optional Quick tools button on the home screen for Standard mode.
+- Hidden apps vault: your PIN is shown after you create it and can be revealed again inside the vault.
+- Hidden apps vault: Forgot your PIN? resets the PIN and makes hidden apps visible again.
+
+### Changed
+- All builds are now signed with one stable key, so updates install over older 1.1.0+ versions without uninstalling.
+- The version shown in Settings is read from the installed app.
+- Version codes follow the scheme major x 10000 + minor x 100 + patch.
+
+## [1.0.2] - 2026-12-06
+
+### Added
+- First release of the redesigned Vela launcher.
+- Animated setup with seven steps.
+- Home with Stack, Line and Analog clocks, next event, battery and quick note widgets, a search bar and a dock.
+- Home + Apps and Home only layouts.
+- App drawer with search and an A to Z rail.
+- Quick tools panel with torch, Wi-Fi, Bluetooth, mobile data, airplane mode, silent, auto-rotate, screenshot, location, lock and a brightness slider.
+- Hidden apps vault protected by a four digit PIN.
+- Six themes, six fonts and five icon shapes, with colorless icons that follow the theme.
+- Double tap to lock and long-press shortcuts.

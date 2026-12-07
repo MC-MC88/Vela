@@ -79,6 +79,7 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
     val writeOk = remember(tick) { Permissions.writeSettings(context) }
     val accessOk = remember(tick) { Permissions.accessibility(context) }
     val homeOk = remember(tick) { Permissions.isDefaultHome(context) }
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
 
     Column(
         Modifier
@@ -304,7 +305,7 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                     Spacer(Modifier.width(16.dp))
                     Column {
                         KText("Vela", size = 22.sp, weight = FW.Medium)
-                        KText("Version 1.0.2", size = 14.sp, color = t.muted)
+                        KText("Version $version", size = 14.sp, color = t.muted)
                     }
                 }
                 Divider()

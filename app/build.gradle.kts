@@ -11,12 +11,26 @@ android {
         applicationId = "com.mc88.vela"
         minSdk = 28
         targetSdk = 34
-        versionCode = 102
-        versionName = "1.0.2"
+        versionCode = 10100
+        versionName = "1.1.0"
+    }
+
+    signingConfigs {
+        create("vela") {
+            storeFile = file("vela-signing.p12")
+            storeType = "pkcs12"
+            storePassword = "vela-mc88"
+            keyAlias = "vela"
+            keyPassword = "vela-mc88"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("vela")
+        }
         release {
+            signingConfig = signingConfigs.getByName("vela")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

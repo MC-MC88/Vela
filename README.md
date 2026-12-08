@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/MC-MC88/Vela/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/MC-MC88/Vela?style=flat-square&labelColor=121212&color=C8F169"></a>
-  <a href="https://github.com/MC-MC88/Vela/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/MC-MC88/Vela/build.yml?style=flat-square&labelColor=121212&label=build"></a>
+  <a href="https://github.com/MC-MC88/Vela/actions/workflows/release.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/MC-MC88/Vela/release.yml?style=flat-square&labelColor=121212&label=build"></a>
   <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-C8F169?style=flat-square&labelColor=121212">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-1.9-C8F169?style=flat-square&labelColor=121212&logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-100%25-C8F169?style=flat-square&labelColor=121212&logo=jetpackcompose&logoColor=white">
@@ -19,6 +19,8 @@
 </p>
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
+
+**Website:** https://mc-mc88.github.io/Vela/
 
 ## See it
 
@@ -97,11 +99,11 @@ Choose which tools you want, in Standard mode and in Senior mode, from **Setting
 ## Install
 
 1. Open the [latest release](https://github.com/MC-MC88/Vela/releases/latest) on your phone.
-2. Download `Vela-vX.Y.Z.apk`.
+2. Download `Vela.apk`.
 3. Open the file. If Android asks, allow installs from your browser or file manager.
 4. Open Vela and follow the short setup. It ends by asking you to make Vela your home app.
 
-> **Updating from a build older than 1.1.0?** Uninstall it first, once. From 1.1.0 on, every release is signed with the same key, so updates install in place and keep all your settings.
+> **Updating from an older test build?** Uninstall it first, once. The signing key changed once when releases moved to a private key. From then on, every release uses the same key, so updates install in place and keep all your settings.
 
 ## What Vela asks for
 

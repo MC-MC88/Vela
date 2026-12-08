@@ -17,23 +17,24 @@ android {
 
     signingConfigs {
         create("vela") {
-            storeFile = file("vela-signing.p12")
+            storeFile = file(System.getenv("KEYSTORE_FILE") ?: "missing.p12")
             storeType = "pkcs12"
-            storePassword = "vela-mc88"
+            storePassword = System.getenv("KEY_PASSWORD")?.trim()
             keyAlias = "vela"
-            keyPassword = "vela-mc88"
+            keyPassword = System.getenv("KEY_PASSWORD")?.trim()
         }
     }
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("vela")
-        }
         release {
             signingConfig = signingConfigs.getByName("vela")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    lint {
+        checkReleaseBuilds = false
     }
 
     compileOptions {

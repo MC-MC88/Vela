@@ -1,5 +1,7 @@
 package com.mc88.vela.ui.components
 
+import com.mc88.vela.system.Sounds
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -217,9 +219,13 @@ fun KChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
     val t = LocalVela.current
     val bg by animateColorAsState(if (selected) t.accent else t.surface, label = "chipBg")
     val fg by animateColorAsState(if (selected) t.onAccent else t.ink, label = "chipFg")
+    val context = LocalContext.current
     Box(
         modifier
-            .pressable(onClick, scaleDown = 0.96f)
+            .pressable({
+                Sounds.play(context, Sounds.TICK)
+                onClick()
+            }, scaleDown = 0.96f)
             .height(44.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(bg),
@@ -321,8 +327,13 @@ fun SettingRow(
 
 @Composable
 fun ToggleRow(title: String, subtitle: String?, checked: Boolean, isNew: Boolean = false, onChange: (Boolean) -> Unit) {
-    SettingRow(title, subtitle, onClick = { onChange(!checked) }, isNew = isNew) {
-        KSwitch(checked, onChange)
+    val context = LocalContext.current
+    val change: (Boolean) -> Unit = {
+        Sounds.play(context, if (it) Sounds.ON else Sounds.OFF)
+        onChange(it)
+    }
+    SettingRow(title, subtitle, onClick = { change(!checked) }, isNew = isNew) {
+        KSwitch(checked, change)
     }
 }
 

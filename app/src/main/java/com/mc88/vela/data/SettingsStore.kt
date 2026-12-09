@@ -105,6 +105,8 @@ class SettingsStore(context: Context) {
     var dockSlots by int("dockSlots", 4)
     var startPage by int("startPage", 0)
     var batteryStyle by int("batteryStyle", 0)
+    var uiSounds by bool("uiSounds", true)
+    var setupMusic by bool("setupMusic", true)
 
     val folders: List<Folder> get() = parseFolders(foldersRaw)
     val uiIconSize: Int get() = if (seniorMode) 76 else iconSize

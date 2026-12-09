@@ -336,6 +336,10 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                 ToggleRow("Double tap to lock", "Tap an empty spot twice to turn the screen off", s.doubleTapLock) { s.doubleTapLock = it }
                 Divider()
                 ToggleRow("Haptic feedback", "A light tick on long-press and scrolling", s.haptics) { s.haptics = it }
+                Divider()
+                ToggleRow("Interface sounds", "Soft sounds when you switch things on or off", s.uiSounds, isNew = true) { s.uiSounds = it }
+                Divider()
+                ToggleRow("Setup music", "Gentle music while you set up Vela", s.setupMusic, isNew = true) { s.setupMusic = it }
             }
 
             SectionTitle("PRIVACY")

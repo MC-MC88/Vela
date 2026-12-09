@@ -5,7 +5,8 @@ All notable changes to Vela are listed here. The format follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
-- Nothing yet.
+- Gentle ambient music during setup, with a Music on and off button.
+- Soft interface sounds for switches, options and setup steps. They can be turned off in Settings.
 
 ## [1.2.0] - 2026-12-09
 

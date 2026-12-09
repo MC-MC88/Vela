@@ -1,5 +1,6 @@
 package com.mc88.vela.ui.setup
 
+import com.mc88.vela.system.Sounds
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,6 +86,8 @@ fun SetupScreen() {
     val s = LocalSettings.current
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(pageCount = { PAGES })
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { Sounds.warm(context) }
 
     Box(
         Modifier
@@ -135,6 +138,13 @@ fun SetupScreen() {
             }
         }
 
+        SetupMusic(
+            Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(16.dp)
+        )
+
         Row(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -166,6 +176,7 @@ fun SetupScreen() {
             KButton(
                 text = if (last) "Enter Vela" else "Continue",
                 onClick = {
+                    Sounds.play(context, if (last) Sounds.DONE else Sounds.NEXT)
                     if (last) s.setupDone = true
                     else scope.launch { pager.animateScrollToPage(pager.currentPage + 1, animationSpec = tween(520, easing = FastOutSlowInEasing)) }
                 },

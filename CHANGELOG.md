@@ -7,6 +7,21 @@ All notable changes to Vela are listed here. The format follows [Keep a Changelo
 ### Added
 - Nothing yet.
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- Glass theme.
+- Wallpaper picker that opens your gallery or files.
+- Two and three column layouts.
+- Dock size of 4, 5 or 6 apps, and an optional dock frame.
+- Options to hide the clock and the search bar.
+- Start page for the Home only layout.
+- Battery styles: line, ring and segments.
+- Check for updates row in Settings.
+
+### Fixed
+- App icons no longer show the wrong picture after hiding an app.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

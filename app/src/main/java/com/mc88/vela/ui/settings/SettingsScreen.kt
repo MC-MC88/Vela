@@ -1,5 +1,6 @@
 package com.mc88.vela.ui.settings
 
+import com.mc88.vela.ui.components.NewBadge
 import android.Manifest
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,6 +76,9 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
     val tick = LocalResumeTick.current
     val calendarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val homeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) SystemActions.setWallpaper(context, uri)
+    }
     val calendarOk = remember(tick) { Permissions.calendar(context) }
     val writeOk = remember(tick) { Permissions.writeSettings(context) }
     val accessOk = remember(tick) { Permissions.accessibility(context) }
@@ -116,7 +120,7 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                 }
             }
 
-            SectionTitle("THEME")
+            SectionTitle("THEME  ·  NEW: GLASS")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(Themes.all, key = { it.id }) { th ->
                     ThemeCard(th, th.id == s.themeId, { s.themeId = th.id }, Modifier.width(112.dp))
@@ -191,11 +195,16 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                     }
                     Divider()
                     Column(Modifier.padding(vertical = 14.dp)) {
-                        KText("Columns", size = 16.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KText("Columns", size = 16.sp)
+                            Spacer(Modifier.width(8.dp))
+                            NewBadge()
+                        }
                         Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            KChip("4", s.columns == 4, { s.columns = 4 }, Modifier.weight(1f))
-                            KChip("5", s.columns == 5, { s.columns = 5 }, Modifier.weight(1f))
+                            listOf(2, 3, 4, 5).forEach { n ->
+                                KChip("$n", s.columns == n, { s.columns = n }, Modifier.weight(1f))
+                            }
                         }
                     }
                     Divider()
@@ -227,8 +236,8 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
 
             SectionTitle("WALLPAPER")
             SettingCard {
-                SettingRow("Change wallpaper", "Pick any wallpaper from your phone", onClick = {
-                    SystemActions.start(context, Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"))
+                SettingRow("Change wallpaper", "Pick a picture from your gallery or files", isNew = true, onClick = {
+                    wallpaperPicker.launch("image/*")
                 }) { KIconView(KIcon.Image, tint = t.muted) }
                 Divider()
                 Column(Modifier.padding(vertical = 14.dp)) {
@@ -240,11 +249,68 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                 }
             }
 
+            SectionTitle("HOME SCREEN")
+            SettingCard {
+                ToggleRow("Clock", "Show the clock on your home screen", s.showClock, isNew = true) { s.showClock = it }
+                Divider()
+                ToggleRow("Search bar", "Show the search bar above your dock", s.showSearch, isNew = true) { s.showSearch = it }
+                Divider()
+                ToggleRow("Dock frame", "Turn off to show dock apps without a background", s.dockFrame, isNew = true) { s.dockFrame = it }
+                if (!s.seniorMode) {
+                    Divider()
+                    Column(Modifier.padding(vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KText("Dock size", size = 16.sp)
+                            Spacer(Modifier.width(8.dp))
+                            NewBadge()
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf(4, 5, 6).forEach { n ->
+                                KChip("$n apps", s.dockSlots == n, { s.dockSlots = n }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+                if (s.layoutMode == "home") {
+                    Divider()
+                    Column(Modifier.padding(vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KText("Start page", size = 16.sp)
+                            Spacer(Modifier.width(8.dp))
+                            NewBadge()
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf("Home", "Page 1", "Page 2", "Page 3").forEachIndexed { i, name ->
+                                KChip(name, s.startPage == i, { s.startPage = i }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
             SectionTitle("WIDGETS")
             SettingCard {
                 ToggleRow("Next event", "From your calendar", s.widgetEvent) { s.widgetEvent = it }
                 Divider()
                 ToggleRow("Battery", "Level and charging state", s.widgetBattery) { s.widgetBattery = it }
+                if (s.widgetBattery) {
+                    Divider()
+                    Column(Modifier.padding(vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KText("Battery style", size = 16.sp)
+                            Spacer(Modifier.width(8.dp))
+                            NewBadge()
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf("Line", "Ring", "Segments").forEachIndexed { i, name ->
+                                KChip(name, s.batteryStyle == i, { s.batteryStyle = i }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
                 Divider()
                 ToggleRow("Quick note", "A small note on your home screen", s.widgetNote) { s.widgetNote = it }
             }
@@ -313,6 +379,17 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                     KText("100% no ads. No trackers. No internet access.", size = 14.sp, color = t.muted)
                     Spacer(Modifier.height(6.dp))
                     KText("© 2026 MC88. All rights reserved.", size = 14.sp, color = t.muted)
+                }
+                Divider()
+                SettingRow(
+                    "Check for updates",
+                    "Opens the latest release on GitHub. Tap Watch, then Custom, then Releases there to get notified.",
+                    isNew = true,
+                    onClick = {
+                        SystemActions.start(context, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/MC-MC88/Vela/releases/latest")))
+                    }
+                ) {
+                    KIconView(KIcon.Chevron, tint = t.muted, dp = 20.dp)
                 }
                 Divider()
                 SettingRow("Replay setup", "Walk through the welcome again", onClick = { s.setupDone = false }) {

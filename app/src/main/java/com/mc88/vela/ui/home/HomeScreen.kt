@@ -125,18 +125,20 @@ private fun BottomBar(
 ) {
     val s = LocalSettings.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier
-                .padding(horizontal = 18.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SearchPill(onSearch, Modifier.weight(1f))
-            if (s.showToolsButton) ToolsButton(onTools)
+        if (s.showSearch || s.showToolsButton) {
+            Row(
+                Modifier
+                    .padding(horizontal = 18.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (s.showSearch) SearchPill(onSearch, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+                if (s.showToolsButton) ToolsButton(onTools)
+            }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        Dock(dock.take(s.uiColumns), onLaunch, onMenu)
+        Dock(dock.take(s.uiDock), onLaunch, onMenu)
     }
 }
 
@@ -150,7 +152,7 @@ fun SearchPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .pressable(onClick, scaleDown = 0.98f)
             .height(if (s.seniorMode) 60.dp else 52.dp)
             .clip(shape)
-            .background(t.surface.copy(alpha = 0.92f))
+            .background(t.panel)
             .border(0.5.dp, t.line, shape)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -204,7 +206,7 @@ private fun HomeFace(
                 .padding(bottom = bottomReserve + navBottom)
         ) {
             Spacer(Modifier.height(18.dp))
-            ClockView(onTap = onClock, onLong = onVault)
+            if (s.showClock) ClockView(onTap = onClock, onLong = onVault)
             if (!compact) {
                 Spacer(Modifier.height(18.dp))
                 WidgetStack()
@@ -234,13 +236,12 @@ private fun Dock(dock: List<AppInfo>, onLaunch: (AppInfo, Rect) -> Unit, onMenu:
     val t = LocalVela.current
     val s = LocalSettings.current
     val shape = RoundedCornerShape(32.dp)
+    val frame = if (s.dockFrame) Modifier.clip(shape).background(t.panel).border(0.5.dp, t.line, shape) else Modifier
     Row(
         Modifier
             .padding(horizontal = 18.dp)
             .fillMaxWidth()
-            .clip(shape)
-            .background(t.surface.copy(alpha = 0.92f))
-            .border(0.5.dp, t.line, shape)
+            .then(frame)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
@@ -250,7 +251,12 @@ private fun Dock(dock: List<AppInfo>, onLaunch: (AppInfo, Rect) -> Unit, onMenu:
                 KText("Long-press an app to add it to your dock", size = 13.sp, color = t.muted)
             }
         }
-        dock.forEach { app -> AppItem(app, s.seniorMode, onLaunch, onMenu) }
+        val dockIcon = if (s.seniorMode) null else when (s.dockSlots) {
+            6 -> minOf(s.uiIconSize, 46).dp
+            5 -> minOf(s.uiIconSize, 52).dp
+            else -> null
+        }
+        dock.forEach { app -> AppItem(app, s.seniorMode, onLaunch, onMenu, iconSize = dockIcon) }
     }
 }
 
@@ -279,9 +285,9 @@ private fun PagedHome(
         val rows = maxOf(1, (avail / cellH).toInt())
         val pages = cells.chunked(cols * rows)
         val pageCount = 1 + pages.size
-        val pager = rememberPagerState(pageCount = { pageCount })
+        val pager = rememberPagerState(initialPage = s.startPage.coerceIn(0, pageCount - 1), pageCount = { pageCount })
         LaunchedEffect(homeSignal) {
-            if (homeSignal > 0) pager.animateScrollToPage(0)
+            if (homeSignal > 0) pager.animateScrollToPage(s.startPage.coerceIn(0, pageCount - 1))
         }
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
             if (page == 0) {

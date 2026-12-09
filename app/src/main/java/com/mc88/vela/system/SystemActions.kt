@@ -53,6 +53,17 @@ object SystemActions {
         start(context, Intent(action))
     }
 
+    fun setWallpaper(context: Context, uri: android.net.Uri) {
+        val app = context.applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        Thread {
+            val ok = runCatching {
+                app.contentResolver.openInputStream(uri)?.use { android.app.WallpaperManager.getInstance(app).setStream(it) }
+            }.isSuccess
+            main.post { android.widget.Toast.makeText(app, if (ok) "Wallpaper updated" else "Could not set the wallpaper", android.widget.Toast.LENGTH_SHORT).show() }
+        }.start()
+    }
+
     fun start(context: Context, intent: Intent) {
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }

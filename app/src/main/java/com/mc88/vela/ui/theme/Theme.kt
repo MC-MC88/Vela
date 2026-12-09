@@ -24,7 +24,8 @@ class VelaTheme(
     val accent: Color,
     val onAccent: Color
 ) {
-    val line: Color get() = ink.copy(alpha = 0.12f)
+    val line: Color get() = ink.copy(alpha = if (id == "glass") 0.3f else 0.12f)
+    val panel: Color get() = if (id == "glass") Color(0x38FFFFFF) else surface.copy(alpha = 0.92f)
 }
 
 object Themes {
@@ -59,7 +60,13 @@ object Themes {
         Color(0xFFF1E8F7), Color(0xFF9A87A6), Color(0xFFD6A8FF), Color(0xFF17101C)
     )
 
-    val all = listOf(graphite, paper, midnight, ember, mist, plum)
+    val glass = VelaTheme(
+        "glass", "Glass", true,
+        Color(0xFF0B1220), Color(0xB8182236), Color(0xD02A3A57),
+        Color(0xFFF4F8FF), Color(0xFFA9B8CF), Color(0xFF8FD3FF), Color(0xFF0B1220)
+    )
+
+    val all = listOf(graphite, paper, midnight, ember, mist, plum, glass)
 
     fun byId(id: String): VelaTheme = all.firstOrNull { it.id == id } ?: graphite
 }

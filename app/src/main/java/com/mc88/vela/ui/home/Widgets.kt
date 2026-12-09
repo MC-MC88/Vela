@@ -1,5 +1,11 @@
 package com.mc88.vela.ui.home
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -159,6 +165,9 @@ private fun EventWidget() {
 @Composable
 private fun BatteryWidget(modifier: Modifier) {
     val t = LocalVela.current
+    val batteryStyle = LocalSettings.current.batteryStyle
+    val trackColor = t.surfaceHigh
+    val fillColor = t.accent
     val context = LocalContext.current
     var level by remember { mutableIntStateOf(-1) }
     var charging by remember { mutableStateOf(false) }
@@ -185,22 +194,48 @@ private fun BatteryWidget(modifier: Modifier) {
         Column(verticalArrangement = Arrangement.SpaceBetween) {
             KText(if (charging) "Charging" else "Battery", size = 13.sp, color = t.muted, maxLines = 1)
             Spacer(Modifier.height(6.dp))
-            KText(if (level >= 0) "$level%" else "--", size = 30.sp, weight = FW.Light, maxLines = 1)
+            val shown = level.coerceIn(0, 100)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                KText(if (level >= 0) "$level%" else "--", size = 30.sp, weight = FW.Light, maxLines = 1, modifier = Modifier.weight(1f))
+                if (batteryStyle == 1) {
+                    Canvas(Modifier.size(30.dp)) {
+                        val w = 4.dp.toPx()
+                        val box = Size(size.width - w, size.height - w)
+                        val at = Offset(w / 2, w / 2)
+                        drawArc(trackColor, 0f, 360f, false, topLeft = at, size = box, style = Stroke(w, cap = StrokeCap.Round))
+                        drawArc(fillColor, -90f, 360f * shown / 100f, false, topLeft = at, size = box, style = Stroke(w, cap = StrokeCap.Round))
+                    }
+                }
+            }
             Spacer(Modifier.height(10.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(t.surfaceHigh)
-            ) {
+            if (batteryStyle == 2) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(10) { i ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(if (i < (shown + 9) / 10) t.accent else t.surfaceHigh)
+                        )
+                    }
+                }
+            } else if (batteryStyle == 0) {
                 Box(
                     Modifier
-                        .fillMaxWidth((level.coerceIn(0, 100)) / 100f)
+                        .fillMaxWidth()
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(t.accent)
-                )
+                        .background(t.surfaceHigh)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(shown / 100f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(t.accent)
+                    )
+                }
             }
         }
     }

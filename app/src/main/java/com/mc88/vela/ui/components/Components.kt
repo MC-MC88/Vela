@@ -290,6 +290,7 @@ fun SettingRow(
     subtitle: String? = null,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    isNew: Boolean = false,
     trailing: @Composable () -> Unit = {}
 ) {
     val t = LocalVela.current
@@ -301,7 +302,13 @@ fun SettingRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            KText(title, size = 16.sp, weight = FW.Regular)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                KText(title, size = 16.sp, weight = FW.Regular)
+                if (isNew) {
+                    Spacer(Modifier.width(8.dp))
+                    NewBadge()
+                }
+            }
             if (subtitle != null) {
                 Spacer(Modifier.height(2.dp))
                 KText(subtitle, size = 13.sp, color = t.muted)
@@ -313,9 +320,22 @@ fun SettingRow(
 }
 
 @Composable
-fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    SettingRow(title, subtitle, onClick = { onChange(!checked) }) {
+fun ToggleRow(title: String, subtitle: String?, checked: Boolean, isNew: Boolean = false, onChange: (Boolean) -> Unit) {
+    SettingRow(title, subtitle, onClick = { onChange(!checked) }, isNew = isNew) {
         KSwitch(checked, onChange)
+    }
+}
+
+@Composable
+fun NewBadge() {
+    val t = LocalVela.current
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(t.accent)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        KText("NEW", size = 10.sp, weight = FW.Medium, color = t.onAccent)
     }
 }
 

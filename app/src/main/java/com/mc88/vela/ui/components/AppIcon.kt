@@ -1,5 +1,6 @@
 package com.mc88.vela.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -100,16 +101,15 @@ private fun MonoGlyph(app: AppInfo, size: Dp, modifier: Modifier, bare: Boolean)
     val t = LocalVela.current
     val s = LocalSettings.current
     val context = LocalContext.current
-    val mask by produceState<ImageBitmap?>(IconStore.peek(app.id), app.id) {
-        if (value == null) value = IconStore.mask(context, app)
-    }
+    var mask by remember(app.id) { mutableStateOf(IconStore.peek(app.id)) }
+    LaunchedEffect(app.id) { if (mask == null) mask = IconStore.mask(context, app) }
     val alpha by animateFloatAsState(if (mask != null) 1f else 0f, label = "glyphAlpha")
     val shape = IconShapes.byId(s.iconShape)
     val tile = s.iconBg && !bare
     val base = if (tile) {
         Modifier
             .clip(shape)
-            .background(t.surface.copy(alpha = 0.92f))
+            .background(t.panel)
             .border(0.5.dp, t.line, shape)
     } else Modifier
     Box(modifier.size(size).then(base), contentAlignment = Alignment.Center) {
@@ -137,9 +137,8 @@ private fun NaturalGlyph(app: AppInfo, size: Dp, modifier: Modifier) {
     val t = LocalVela.current
     val s = LocalSettings.current
     val context = LocalContext.current
-    val icon by produceState<ColorIcon?>(IconStore.peekColor(app.id), app.id) {
-        if (value == null) value = IconStore.color(context, app)
-    }
+    var icon by remember(app.id) { mutableStateOf(IconStore.peekColor(app.id)) }
+    LaunchedEffect(app.id) { if (icon == null) icon = IconStore.color(context, app) }
     val alpha by animateFloatAsState(if (icon != null) 1f else 0f, label = "naturalAlpha")
     val shape = IconShapes.byId(s.iconShape)
     Box(
@@ -173,7 +172,8 @@ fun AppItem(
     showLabel: Boolean,
     onLaunch: (AppInfo, Rect) -> Unit,
     onMenu: (AppInfo) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSize: Dp? = null
 ) {
     val t = LocalVela.current
     val s = LocalSettings.current
@@ -191,7 +191,7 @@ fun AppItem(
             .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        AppGlyph(app, s.uiIconSize.dp, Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })
+        AppGlyph(app, iconSize ?: s.uiIconSize.dp, Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })
         if (showLabel) {
             Spacer(Modifier.height(6.dp))
             KText(

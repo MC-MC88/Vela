@@ -99,11 +99,18 @@ class SettingsStore(context: Context) {
     var toolsSenior by list("toolsSenior", ToolCatalog.seniorDefault)
     var pin by str("pin", "")
     var foldersRaw by str("folders", "[]")
+    var showClock by bool("showClock", true)
+    var showSearch by bool("showSearch", true)
+    var dockFrame by bool("dockFrame", true)
+    var dockSlots by int("dockSlots", 4)
+    var startPage by int("startPage", 0)
+    var batteryStyle by int("batteryStyle", 0)
 
     val folders: List<Folder> get() = parseFolders(foldersRaw)
     val uiIconSize: Int get() = if (seniorMode) 76 else iconSize
     val uiColumns: Int get() = if (seniorMode) 3 else columns
     val uiLabels: Boolean get() = if (seniorMode) true else showLabels
+    val uiDock: Int get() = if (seniorMode) 3 else dockSlots
     val showToolsButton: Boolean get() = seniorMode || toolsButton
     val activeTools: List<String> get() = if (seniorMode) toolsSenior else toolsStandard
 
@@ -168,7 +175,7 @@ class SettingsStore(context: Context) {
             dock = dock - id
             return true
         }
-        if (dock.size >= uiColumns) return false
+        if (dock.size >= uiDock) return false
         dock = dock + id
         return true
     }

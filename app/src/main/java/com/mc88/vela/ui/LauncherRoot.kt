@@ -176,7 +176,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
     LaunchedEffect(allApps, s.dockInit) {
         if (allApps.isNotEmpty() && !s.dockInit) {
             val ids = withContext(Dispatchers.Default) { DefaultApps.resolve(context, allApps) }
-            s.dock = ids.take(s.uiColumns)
+            s.dock = ids.take(s.uiDock)
             s.dockInit = true
         }
     }

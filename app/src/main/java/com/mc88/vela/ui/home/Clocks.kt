@@ -40,7 +40,7 @@ fun rememberNow(): State<Long> = produceState(System.currentTimeMillis()) {
     }
 }
 
-fun fmt(pattern: String, ms: Long): String = SimpleDateFormat(pattern, Locale.ENGLISH).format(Date(ms))
+fun fmt(pattern: String, ms: Long): String = SimpleDateFormat(pattern, com.mc88.vela.data.Lang.locale()).format(Date(ms))
 
 @Composable
 fun ClockView(onTap: () -> Unit, onLong: () -> Unit, modifier: Modifier = Modifier) {

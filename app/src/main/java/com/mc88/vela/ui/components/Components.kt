@@ -1,5 +1,6 @@
 package com.mc88.vela.ui.components
 
+import com.mc88.vela.data.Lang
 import com.mc88.vela.system.Sounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateColorAsState
@@ -99,7 +100,7 @@ fun KText(
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified
 ) {
-    KText(AnnotatedString(text), modifier, size, weight, color, align, maxLines, letterSpacing, lineHeight)
+    KText(AnnotatedString(Lang.tr(text)), modifier, size, weight, color, align, maxLines, letterSpacing, lineHeight)
 }
 
 fun Modifier.pressable(

@@ -105,13 +105,51 @@ class SettingsStore(context: Context) {
     var dockSlots by int("dockSlots", 4)
     var startPage by int("startPage", 0)
     var batteryStyle by int("batteryStyle", 0)
+    private var languagePref by str("language", "system")
+    var language: String
+        get() = languagePref
+        set(value) {
+            languagePref = value
+            Lang.code = Lang.resolve(value)
+        }
     var uiSounds by bool("uiSounds", true)
+    var navOn by bool("navOn", false)
+    var navPos by int("navPos", 2)
+    var navSize by int("navSize", 1)
+    var navShape by int("navShape", 0)
+    var navOpacity by int("navOpacity", 1)
+    var navHideVela by bool("navHideVela", true)
+    var navRev by int("navRev", 0)
+    var navSymBack by str("navSymBack", "◁")
+    var navSymHome by str("navSymHome", "○")
+    var navSymRecents by str("navSymRecents", "□")
+    var navImgBack by bool("navImgBack", false)
+    var navImgHome by bool("navImgHome", false)
+    var navImgRecents by bool("navImgRecents", false)
+    var notifPage by bool("notifPage", false)
+    var pageExtra by int("pageExtra", 0)
+    var pageCap by int("pageCap", 12)
+    var pageMapRaw by str("pageMap", "")
+    val pageMap: Map<String, Int>
+        get() {
+            val out = HashMap<String, Int>()
+            for (part in pageMapRaw.split(";")) {
+                val i = part.lastIndexOf('=')
+                val n = if (i > 0) part.substring(i + 1).toIntOrNull() else null
+                if (n != null) out[part.substring(0, i)] = n
+            }
+            return out
+        }
     var setupMusic by bool("setupMusic", true)
 
     val folders: List<Folder> get() = parseFolders(foldersRaw)
     val uiIconSize: Int get() = if (seniorMode) 76 else iconSize
     val uiColumns: Int get() = if (seniorMode) 3 else columns
     val uiLabels: Boolean get() = if (seniorMode) true else showLabels
+    init {
+        Lang.code = Lang.resolve(languagePref)
+    }
+
     val uiDock: Int get() = if (seniorMode) 3 else dockSlots
     val showToolsButton: Boolean get() = seniorMode || toolsButton
     val activeTools: List<String> get() = if (seniorMode) toolsSenior else toolsStandard

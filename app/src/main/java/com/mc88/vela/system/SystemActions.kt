@@ -60,7 +60,7 @@ object SystemActions {
             val ok = runCatching {
                 app.contentResolver.openInputStream(uri)?.use { android.app.WallpaperManager.getInstance(app).setStream(it) }
             }.isSuccess
-            main.post { android.widget.Toast.makeText(app, if (ok) "Wallpaper updated" else "Could not set the wallpaper", android.widget.Toast.LENGTH_SHORT).show() }
+            main.post { android.widget.Toast.makeText(app, com.mc88.vela.data.Lang.t(if (ok) "Wallpaper updated" else "Could not set the wallpaper"), android.widget.Toast.LENGTH_SHORT).show() }
         }.start()
     }
 

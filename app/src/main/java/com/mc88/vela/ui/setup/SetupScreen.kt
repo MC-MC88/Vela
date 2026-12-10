@@ -1,5 +1,6 @@
 package com.mc88.vela.ui.setup
 
+import com.mc88.vela.ui.components.KChip
 import com.mc88.vela.system.Sounds
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -245,6 +246,13 @@ private fun WelcomePage(active: Boolean) {
             Spacer(Modifier.width(8.dp))
             KText("100% no ads", size = 14.sp, weight = FW.Medium, color = t.onAccent)
         }
+        Spacer(Modifier.height(22.dp))
+        val s = LocalSettings.current
+        Row(Modifier.staggerIn(active, 7), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("system" to "Auto", "en" to "English", "fr" to "Français").forEach { (code, name) ->
+                KChip(name, s.language == code, { s.language = code })
+            }
+        }
     }
 }
 
@@ -258,7 +266,7 @@ private fun FeaturesPage(active: Boolean) {
         Feature(KIcon.EyeOff, "Hidden apps", "Lock any app away behind your own PIN."),
         Feature(KIcon.Lock, "Double tap to lock", "Tap an empty spot twice and the screen turns off."),
         Feature(KIcon.Contrast, "Colorless icons", "Every icon follows your theme. Never the app's own colors."),
-        Feature(KIcon.Clock, "Yours to shape", "6 themes, 3 clocks, your font, your icon shape."),
+        Feature(KIcon.Clock, "Yours to shape", "7 themes, 3 clocks, your font, your icon shape."),
         Feature(KIcon.Shield, "100% no ads", "No ads, no trackers, no internet access. Ever.")
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

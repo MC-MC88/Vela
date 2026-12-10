@@ -5,6 +5,16 @@ All notable changes to Vela are listed here. The format follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- English and French. Choose in setup or Settings, or follow your phone.
+- Drag and drop apps between pages in the Pages screen.
+- Floating Back, Home and Recents buttons above every app, with your own symbol, emoji or picture, size, shape and position.
+- Notifications page for the Home only layout. Read, open and clear notifications in one place.
+- Pages screen to add pages and move apps and folders between them.
+
+### Fixed
+- Swiping up no longer opens search in Home only mode when the search bar is turned off.
+
+### Added
 - Gentle ambient music during setup, with a Music on and off button.
 - Soft interface sounds for switches, options and setup steps. They can be turned off in Settings.
 

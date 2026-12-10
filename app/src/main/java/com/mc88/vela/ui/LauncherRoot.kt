@@ -50,6 +50,7 @@ import com.mc88.vela.system.QuickToolsController
 import com.mc88.vela.system.SystemActions
 import com.mc88.vela.ui.drawer.DrawerContent
 import com.mc88.vela.ui.arrange.ArrangeScreen
+import com.mc88.vela.ui.pages.PagesScreen
 import com.mc88.vela.ui.folders.FolderOverlay
 import com.mc88.vela.ui.home.HomeCell
 import com.mc88.vela.ui.home.HomeLayer
@@ -92,6 +93,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
     var lastFolder by remember { mutableStateOf<Folder?>(null) }
     var magnifierOpen by remember { mutableStateOf(false) }
     var arrangeOpen by remember { mutableStateOf(false) }
+    var pagesOpen by remember { mutableStateOf(false) }
 
     val allApps = vm.apps
     val hiddenIds = s.hidden
@@ -150,13 +152,13 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
 
     fun lockPhone() {
         if (!VelaAccessibilityService.lock()) {
-            Toast.makeText(context, "Turn on Vela in Accessibility to lock with a double tap", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, com.mc88.vela.data.Lang.t("Turn on Vela in Accessibility to lock with a double tap"), Toast.LENGTH_LONG).show()
         }
     }
 
     fun hideApp(app: AppInfo) {
         s.hideApp(app.id)
-        Toast.makeText(context, "Hidden. Long-press the clock to open the vault.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, com.mc88.vela.data.Lang.t("Hidden. Long-press the clock to open the vault."), Toast.LENGTH_SHORT).show()
     }
 
     val launchApp: (AppInfo, Rect) -> Unit = { app, rect ->
@@ -193,6 +195,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
             folderOpenId = null
             magnifierOpen = false
             arrangeOpen = false
+            pagesOpen = false
             vaultOpen = false
             settingsOpen = false
             launch { drawerP.animateTo(0f, sheetSpring) }
@@ -206,6 +209,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
             menuApp != null -> menuApp = null
             pickerApp != null -> pickerApp = null
             vaultOpen -> vaultOpen = false
+            pagesOpen -> pagesOpen = false
             arrangeOpen -> arrangeOpen = false
             settingsOpen -> settingsOpen = false
             folderOpenId != null -> folderOpenId = null
@@ -218,7 +222,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
         val heightPx = with(density) { maxHeight.toPx() }
 
         val dragState = rememberDraggableState { d ->
-            if (drawerP.value > 0f || (toolsP.value == 0f && d < 0f)) {
+            if (drawerP.value > 0f || (toolsP.value == 0f && d < 0f && !(s.layoutMode == "home" && !s.showSearch))) {
                 val np = (drawerP.value - d / (heightPx * 0.7f)).coerceIn(0f, 1f)
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { drawerP.snapTo(np) }
             } else {
@@ -357,7 +361,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                         toolsP.animateTo(0f, sheetSpring)
                         delay(350)
                         if (!VelaAccessibilityService.screenshot()) {
-                            Toast.makeText(context, "Turn on Vela in Accessibility to take screenshots", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, com.mc88.vela.data.Lang.t("Turn on Vela in Accessibility to take screenshots"), Toast.LENGTH_LONG).show()
                         }
                     }
                 },
@@ -423,7 +427,7 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
                     onDismiss = { menuApp = null },
                     onToggleDock = {
                         if (!s.toggleDock(app.id)) {
-                            Toast.makeText(context, "Your dock is full", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, com.mc88.vela.data.Lang.t("Your dock is full"), Toast.LENGTH_SHORT).show()
                         }
                         menuApp = null
                     },
@@ -483,8 +487,17 @@ fun LauncherRoot(vm: LauncherViewModel, tools: QuickToolsController, homeSignal:
             SettingsScreen(
                 onClose = { settingsOpen = false },
                 onOpenVault = { vaultOpen = true },
-                onArrange = { arrangeOpen = true }
+                onArrange = { arrangeOpen = true },
+                onPages = { pagesOpen = true }
             )
+        }
+
+        AnimatedVisibility(
+            visible = pagesOpen,
+            enter = slideInHorizontally(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
+            exit = slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200))
+        ) {
+            PagesScreen(cells = pageCells, onClose = { pagesOpen = false })
         }
 
         AnimatedVisibility(

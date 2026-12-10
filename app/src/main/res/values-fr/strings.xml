@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Permet à Vela de verrouiller l\'écran par double appui, de faire des captures d\'écran depuis les Outils rapides et d\'afficher les boutons facultatifs Retour, Accueil et Récents au-dessus des autres applications. Vela ne lit et ne stocke jamais rien de ce qui est à l\'écran.</string>
+</resources>

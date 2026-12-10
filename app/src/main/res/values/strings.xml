@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vela</string>
-    <string name="accessibility_description">Lets Vela lock your screen with a double tap and take screenshots from Quick tools. Vela never reads or stores anything on your screen.</string>
+    <string name="accessibility_description">Lets Vela lock your screen with a double tap, take screenshots from Quick tools, and show the optional Back, Home and Recents buttons above other apps. Vela never reads or stores anything on your screen.</string>
 </resources>

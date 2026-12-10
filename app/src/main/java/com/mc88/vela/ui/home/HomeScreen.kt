@@ -48,6 +48,26 @@ import com.mc88.vela.ui.components.pressable
 import com.mc88.vela.ui.theme.LocalVela
 import com.mc88.vela.ui.theme.LocalSettings
 
+fun cellKey(cell: HomeCell): String = when (cell) {
+    is HomeCell.AppCell -> cell.app.id
+    is HomeCell.FolderCell -> "folder:" + cell.folder.id
+}
+
+fun layoutPages(cells: List<HomeCell>, cap: Int, map: Map<String, Int>, extra: Int): List<List<HomeCell>> {
+    val wanted = maxOf(extra, map.values.maxOrNull() ?: 0)
+    val buckets = MutableList(wanted) { mutableListOf<HomeCell>() }
+    val loose = ArrayList<HomeCell>()
+    for (cell in cells) {
+        val n = map[cellKey(cell)]
+        if (n != null && n >= 1 && n <= buckets.size && buckets[n - 1].size < cap) buckets[n - 1].add(cell) else loose.add(cell)
+    }
+    for (cell in loose) {
+        val target = buckets.firstOrNull { it.size < cap } ?: mutableListOf<HomeCell>().also { buckets.add(it) }
+        target.add(cell)
+    }
+    return buckets
+}
+
 sealed class HomeCell {
     class AppCell(val app: AppInfo) : HomeCell()
     class FolderCell(val folder: Folder, val apps: List<AppInfo>) : HomeCell()
@@ -283,8 +303,10 @@ private fun PagedHome(
         val cellH = s.uiIconSize.dp + (if (s.uiLabels) 30.dp else 6.dp) + 14.dp
         val avail = maxHeight - statusTop - 24.dp - reserve - navBottom
         val rows = maxOf(1, (avail / cellH).toInt())
-        val pages = cells.chunked(cols * rows)
-        val pageCount = 1 + pages.size
+        val cap = cols * rows
+        LaunchedEffect(cap) { s.pageCap = cap }
+        val pages = layoutPages(cells, cap, s.pageMap, s.pageExtra)
+        val pageCount = 1 + pages.size + (if (s.notifPage) 1 else 0)
         val pager = rememberPagerState(initialPage = s.startPage.coerceIn(0, pageCount - 1), pageCount = { pageCount })
         LaunchedEffect(homeSignal) {
             if (homeSignal > 0) pager.animateScrollToPage(s.startPage.coerceIn(0, pageCount - 1))
@@ -292,6 +314,8 @@ private fun PagedHome(
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
             if (page == 0) {
                 HomeFace(emptyList(), false, reserve, onLaunch, onMenu, onFolder, onClock, onVault)
+            } else if (s.notifPage && page == pageCount - 1) {
+                NotificationsPage(reserve)
             } else {
                 Column(
                     Modifier

@@ -122,7 +122,7 @@ private fun EventWidget() {
     var loaded by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok
-        if (!ok) Toast.makeText(context, "Calendar access is off", Toast.LENGTH_SHORT).show()
+        if (!ok) Toast.makeText(context, com.mc88.vela.data.Lang.t("Calendar access is off"), Toast.LENGTH_SHORT).show()
     }
     LaunchedEffect(granted, now, tick) {
         if (granted) {

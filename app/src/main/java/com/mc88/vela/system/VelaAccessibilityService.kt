@@ -6,17 +6,25 @@ import android.view.accessibility.AccessibilityEvent
 
 class VelaAccessibilityService : AccessibilityService() {
 
+    private var bar: NavBar? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        bar = NavBar(this).also { it.start() }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         instance = null
+        bar?.stop()
+        bar = null
         return super.onUnbind(intent)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val pkg = event?.packageName?.toString() ?: return
+        if (pkg != "com.android.systemui") bar?.appChanged(pkg)
+    }
 
     override fun onInterrupt() {}
 

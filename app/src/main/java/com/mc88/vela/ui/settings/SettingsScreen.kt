@@ -69,7 +69,7 @@ import com.mc88.vela.ui.theme.Themes
 import com.mc88.vela.ui.theme.buildFonts
 
 @Composable
-fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -> Unit) {
+fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -> Unit, onPages: () -> Unit) {
     val t = LocalVela.current
     val s = LocalSettings.current
     val context = LocalContext.current
@@ -108,6 +108,17 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
+            SectionTitle("LANGUAGE")
+            SettingCard {
+                Column(Modifier.padding(vertical = 14.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf("system" to "Auto", "en" to "English", "fr" to "Français").forEach { (code, name) ->
+                            KChip(name, s.language == code, { s.language = code }, Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+
             SectionTitle("MODE")
             SettingCard {
                 ToggleRow(
@@ -274,6 +285,12 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                 }
                 if (s.layoutMode == "home") {
                     Divider()
+                    SettingRow("Pages", "Add pages and move apps between them", isNew = true, onClick = onPages) {
+                        KIconView(KIcon.Chevron, tint = t.muted, dp = 20.dp)
+                    }
+                    Divider()
+                    ToggleRow("Notifications page", "A page that gathers your notifications so you can read and clear them", s.notifPage, isNew = true) { s.notifPage = it }
+                    Divider()
                     Column(Modifier.padding(vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             KText("Start page", size = 16.sp)
@@ -367,6 +384,8 @@ fun SettingsScreen(onClose: () -> Unit, onOpenVault: () -> Unit, onArrange: () -
                     if (!accessOk) Permissions.openAccessibility(context)
                 }) { StatusDot(accessOk) }
             }
+
+            NavSection()
 
             SectionTitle("ABOUT")
             SettingCard {

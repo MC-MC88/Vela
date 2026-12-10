@@ -40,7 +40,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
+import com.mc88.vela.ui.theme.FW
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,7 +115,7 @@ fun PagesScreen(cells: List<HomeCell>, onClose: () -> Unit) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 KIconButton(KIcon.Back, onClick = onClose, filled = true)
                 Spacer(Modifier.width(14.dp))
-                KText("Pages", size = 30.sp, weight = FontWeight.Light)
+                KText("Pages", size = 30.sp, weight = FW.Light)
             }
             Column(
                 Modifier
@@ -144,7 +144,7 @@ fun PagesScreen(cells: List<HomeCell>, onClose: () -> Unit) {
                             .padding(16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            KText("Page ${index + 1}", size = 18.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                            KText("Page ${index + 1}", size = 18.sp, weight = FW.Medium, modifier = Modifier.weight(1f))
                             if (hover && list.size >= cap) KText("Full", size = 14.sp, color = t.muted)
                             else KText("${list.size}/$cap", size = 14.sp, color = t.muted)
                         }
@@ -157,7 +157,7 @@ fun PagesScreen(cells: List<HomeCell>, onClose: () -> Unit) {
                                     .pressable({ move(chosen, index + 1) })
                                     .padding(horizontal = 16.dp, vertical = 9.dp)
                             ) {
-                                KText("Move here", size = 15.sp, weight = FontWeight.Medium, color = t.onAccent)
+                                KText("Move here", size = 15.sp, weight = FW.Medium, color = t.onAccent)
                             }
                         }
                         if (list.isEmpty()) {
@@ -211,7 +211,7 @@ fun PagesScreen(cells: List<HomeCell>, onClose: () -> Unit) {
                             .pressable({ s.pageExtra = pages.size + 1 })
                             .padding(horizontal = 18.dp, vertical = 11.dp)
                     ) {
-                        KText("Add page", size = 15.sp, weight = FontWeight.Medium, color = t.onAccent)
+                        KText("Add page", size = 15.sp, weight = FW.Medium, color = t.onAccent)
                     }
                     if (pages.isNotEmpty() && pages.last().isEmpty()) {
                         Box(
@@ -251,7 +251,7 @@ fun PagesScreen(cells: List<HomeCell>, onClose: () -> Unit) {
                     .background(t.accent)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                KText(labelOf[ghost] ?: "", size = 16.sp, weight = FontWeight.Medium, color = t.onAccent, maxLines = 1)
+                KText(labelOf[ghost] ?: "", size = 16.sp, weight = FW.Medium, color = t.onAccent, maxLines = 1)
             }
         }
     }

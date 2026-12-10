@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import com.mc88.vela.ui.theme.FW
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,7 +56,7 @@ fun NotificationsPage(reserve: Dp) {
             .padding(bottom = reserve)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            KText("Notifications", size = (28 * big).sp, weight = FontWeight.Light, modifier = Modifier.weight(1f))
+            KText("Notifications", size = (28 * big).sp, weight = FW.Light, modifier = Modifier.weight(1f))
             if (enabled && notes.isNotEmpty()) {
                 ActionPill("Clear all", big) { NotificationHub.clearAll() }
             }
@@ -70,7 +70,7 @@ fun NotificationsPage(reserve: Dp) {
                     .background(t.panel)
                     .padding(20.dp)
             ) {
-                KText("See and clear your notifications here", size = (18 * big).sp, weight = FontWeight.Medium)
+                KText("See and clear your notifications here", size = (18 * big).sp, weight = FW.Medium)
                 Spacer(Modifier.height(8.dp))
                 KText(
                     "Turn on notification access for Vela. Notifications stay on your phone. Vela has no internet access.",
@@ -90,7 +90,7 @@ fun NotificationsPage(reserve: Dp) {
             }
         } else if (notes.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                KText("All clear", size = (22 * big).sp, weight = FontWeight.Light, color = t.muted)
+                KText("All clear", size = (22 * big).sp, weight = FW.Light, color = t.muted)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,7 +106,7 @@ fun NotificationsPage(reserve: Dp) {
                     ) {
                         Column(Modifier.weight(1f)) {
                             KText(note.app, size = 12.sp, color = t.muted, maxLines = 1)
-                            if (note.title.isNotBlank()) KText(note.title, size = (17 * big).sp, weight = FontWeight.Medium, maxLines = 2)
+                            if (note.title.isNotBlank()) KText(note.title, size = (17 * big).sp, weight = FW.Medium, maxLines = 2)
                             if (note.text.isNotBlank()) KText(note.text, size = (15 * big).sp, color = t.muted, maxLines = 3)
                         }
                         if (note.clearable) {
@@ -139,6 +139,6 @@ private fun ActionPill(label: String, scale: Float, onClick: () -> Unit) {
             .pressable({ onClick() })
             .padding(horizontal = 18.dp, vertical = 10.dp)
     ) {
-        KText(label, size = (15 * scale).sp, weight = FontWeight.Medium, color = t.onAccent)
+        KText(label, size = (15 * scale).sp, weight = FW.Medium, color = t.onAccent)
     }
 }
